@@ -3,304 +3,257 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>People's Choice Voting</title>
+<title>Admin – People's Choice Voting</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: #0f0f0f;
     color: #f5f5f5;
-    line-height: 1.5;
+    padding: 20px;
   }
-  .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
-  header {
-    text-align: center;
-    padding: 10px 16px 16px;
-    background: #0f0f0f;
-  }
-  .crowns {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 24px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-  }
-  .crowns img {
-    height: 302px;
-    width: auto;
-    max-width: 28vw;
-    mix-blend-mode: screen;
-    filter: brightness(1.15);
-  }
-  header h1 { font-size: 2.2rem; margin: 6px 0 4px; }
-  header p { color: #aaa; }
-  .nav-links { 
-    margin-top: 14px; 
-    display: flex; 
-    justify-content: center; 
-    gap: 12px; 
-  }
-  .nav-links a { 
-    color: #fff; 
-    text-decoration: none; 
-    background: #222; 
-    padding: 10px 20px; 
-    border-radius: 8px; 
-    border: 1px solid #444; 
-    font-weight: 600;
-  }
-  .nav-links a:hover { background: #333; }
-  .rules {
-    background: #1a1a1a;
-    border: 1px solid #333;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin: 20px auto;
-    max-width: 680px;
-    text-align: center;
-  }
-  .leaderboard {
-    background: #1a1a1a;
-    border-radius: 12px;
-    padding: 16px;
-    margin: 24px 0;
-  }
-  .leaderboard h2 { margin-bottom: 16px; font-size: 1.3rem; }
-  .lb-division {
-    margin: 18px 0 6px;
-    font-weight: 600;
-    font-size: 1.05rem;
-    color: #eee;
-    border-bottom: 1px solid #333;
-    padding-bottom: 4px;
-  }
-  .lb-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 4px;
-    border-bottom: 1px solid #222;
-  }
-  .grid {
+  .container { max-width: 1000px; margin: 0 auto; }
+  h1 { margin-bottom: 20px; font-size: 1.8rem; }
+  .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
-    margin-top: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
   }
-  .card {
+  .stat {
     background: #1a1a1a;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid #2a2a2a;
-  }
-  .card img {
-    width: 100%;
-    height: 360px;
-    object-fit: cover;
-    object-position: center 10%;
-    background: #222;
-  }
-  .card-body { padding: 16px; }
-  .card h3 { font-size: 1.15rem; margin-bottom: 4px; }
-  .card .bio { color: #aaa; font-size: 0.9rem; margin-bottom: 12px; }
-  .vote-btn {
-    display: block;
-    width: 100%;
-    background: #0074d4;
-    color: #fff;
+    padding: 16px;
+    border-radius: 10px;
     text-align: center;
-    padding: 12px;
+  }
+  .stat .num { font-size: 1.6rem; font-weight: 700; }
+  .stat .label { color: #aaa; font-size: 0.9rem; margin-top: 4px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 16px;
+    background: #222;
     border: none;
-    border-radius: 8px;
-    font-weight: 600;
+    color: #fff;
+    border-radius: 6px;
     cursor: pointer;
   }
-  .division { margin: 36px 0 8px; font-size: 1.35rem; }
-  #checkout-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.75);
-    z-index: 100;
-    align-items: center;
-    justify-content: center;
+  .tab.active { background: #0074d4; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #1a1a1a;
+    border-radius: 10px;
+    overflow: hidden;
   }
-  #checkout-modal.open { display: flex; }
-  .modal-content {
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  th { background: #222; font-weight: 600; }
+  .votes-col { width: 100px; text-align: center; }
+  .action-col { width: 180px; }
+  input[type="number"] {
+    width: 70px;
+    padding: 6px 8px;
+    background: #111;
+    border: 1px solid #444;
+    color: #fff;
+    border-radius: 4px;
+  }
+  button.set {
+    background: #0074d4;
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .hidden { display: none; }
+  .login-box {
+    max-width: 360px;
+    margin: 80px auto;
     background: #1a1a1a;
     padding: 24px;
     border-radius: 12px;
-    width: 90%;
-    max-width: 400px;
   }
-  .qty-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0; }
-  .qty-controls button { width: 40px; height: 40px; font-size: 1.3rem; }
-
-  @media (max-width: 700px) {
-    .crowns img { height: 180px; max-width: 30vw; }
-    header h1 { font-size: 1.7rem; }
-    .card img { height: 300px; }
-    .nav-links a { padding: 10px 16px; font-size: 0.95rem; }
+  .login-box input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    background: #111;
+    border: 1px solid #444;
+    color: #fff;
+    border-radius: 6px;
+  }
+  .login-box button {
+    width: 100%;
+    padding: 10px;
+    background: #0074d4;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    margin-top: 8px;
+    cursor: pointer;
   }
 </style>
 </head>
 <body>
 <div class="container">
-  <header>
-    <div class="crowns">
-      <img src="https://i.imgur.com/yUjgcpx.png" alt="Crown">
-      <img src="https://i.imgur.com/LSr5EU9.png" alt="Crown">
-      <img src="https://i.imgur.com/lFkwZRM.png" alt="Crown">
-    </div>
-    <h1>People's Choice Voting</h1>
-    <p>Presented by The Hmong Inc.</p>
-    <div class="nav-links">
-      <a href="/faq.html">How Voting Works</a>
-    </div>
-  </header>
-
-  <div class="rules">
-    <strong>Voting Rules</strong><br>
-    Each vote is $5 that goes directly to the contestant. A small processing fee is added at checkout. You can buy as many votes as you want. Votes are final once paid. Operated by The Hmong Inc.
+  <div id="login" class="login-box">
+    <h2>Admin Login</h2>
+    <input id="username" placeholder="Username" type="text">
+    <input id="password" placeholder="Password" type="password">
+    <input id="pin" placeholder="8-digit PIN" type="password">
+    <button onclick="login()">Login</button>
+    <p id="login-error" style="color:#f66; margin-top:10px; display:none;"></p>
   </div>
 
-  <div class="leaderboard" id="leaderboard">
-    <h2>Current Ranking</h2>
-    <div id="lb-list">Loading...</div>
-  </div>
+  <div id="admin" class="hidden">
+    <h1>People's Choice Voting – Admin</h1>
 
-  <div id="contestants"></div>
-</div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="stat-success">0</div><div class="label">Successful</div></div>
+      <div class="stat"><div class="num" id="stat-failed">0</div><div class="label">Failed</div></div>
+      <div class="stat"><div class="num" id="stat-disputes">0</div><div class="label">Disputes</div></div>
+      <div class="stat"><div class="num" id="stat-status">Open</div><div class="label">Voting</div></div>
+    </div>
 
-<div id="checkout-modal">
-  <div class="modal-content">
-    <h3 id="modal-name">Vote</h3>
-    <div class="qty-controls">
-      <button onclick="changeQty(-1)">−</button>
-      <span id="qty">1</span>
-      <button onclick="changeQty(1)">+</button>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('totals')">Vote Totals</button>
+      <button class="tab" onclick="showTab('disputes')">Disputes</button>
+      <button class="tab" onclick="showTab('logs')">Full Logs</button>
+      <button class="tab" onclick="showTab('settings')">Settings</button>
     </div>
-    <div id="fee-breakdown" style="margin:12px 0; font-size:0.95rem; color:#ccc; text-align:center;">
-      <div>Votes: <span id="vote-count">1</span> × $5.00 = $<span id="net-amount">5.00</span> <small>(to contestant)</small></div>
-      <div>Processing fee: $<span id="fee-amount">0.46</span></div>
-      <div style="margin-top:6px; font-weight:600; color:#fff;">Total charged: $<span id="gross-amount">5.46</span></div>
+
+    <div id="tab-totals">
+      <table>
+        <thead>
+          <tr>
+            <th>Contestant</th>
+            <th class="votes-col">Votes</th>
+            <th class="action-col">Set New Total</th>
+          </tr>
+        </thead>
+        <tbody id="totals-body"></tbody>
+      </table>
     </div>
-    <button id="pay-btn" style="width:100%; padding:12px; background:#0074d4; color:#fff; border:none; border-radius:8px; font-weight:600;">Continue to Payment</button>
-    <button onclick="closeModal()" style="width:100%; margin-top:8px; background:#333; color:#fff; border:none; padding:10px; border-radius:8px;">Cancel</button>
+
+    <div id="tab-disputes" class="hidden">
+      <p>Disputes will appear here.</p>
+    </div>
+
+    <div id="tab-logs" class="hidden">
+      <p>Full payment logs will appear here.</p>
+    </div>
+
+    <div id="tab-settings" class="hidden">
+      <button onclick="toggleVoting()" style="padding:10px 20px; background:#333; color:#fff; border:none; border-radius:6px;">Close / Open Voting</button>
+    </div>
   </div>
 </div>
 
 <script>
 const contestants = [
-  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg" },
-  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
-  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
-
-  { id: "jenna-moua", name: "Jenna Moua", number: "1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
-  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/WZGD59j.jpg" },
-  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg" },
-
-  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg" },
-  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" },
-  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" }
+  { id: "caslubnis-vang", name: "Caslubnis Vang #1 – Miss Hmong Universe" },
+  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj #2 – Miss Hmong Universe" },
+  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis #3 – Miss Hmong Universe" },
+  { id: "jenna-moua", name: "Jenna Moua #1 – Miss Hmong Universe Teen" },
+  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo #2 – Miss Hmong Universe Teen" },
+  { id: "bailey-mai-see-her", name: "Bailey Mai See Her #3 – Miss Hmong Universe Teen" },
+  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj #1 – Mrs. Hmong USA" },
+  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her #2 – Mrs. Hmong USA" },
+  { id: "anna-ying-lee", name: "Anna Ying Lee #3 – Mrs. Hmong USA" }
 ];
 
-let currentQty = 1;
-let currentContestant = null;
+let token = localStorage.getItem("adminToken");
 
-function renderCards() {
-  const container = document.getElementById("contestants");
-  const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
-  container.innerHTML = "";
-  divisions.forEach(div => {
-    const safe = div.replace(/\s+/g, "");
-    container.innerHTML += `<h2 class="division">${div}</h2><div class="grid" id="grid-${safe}"></div>`;
-    const grid = document.getElementById("grid-" + safe);
-    contestants.filter(c => c.division === div).forEach(c => {
-      const card = document.createElement("div");
-      card.className = "card";
-      card.innerHTML = `
-        <img src="${c.photo}" alt="${c.name}">
-        <div class="card-body">
-          <h3>${c.name}</h3>
-          <p class="bio">Contestant #${c.number}</p>
-          <button class="vote-btn" onclick="openCheckout('${c.id}', '${c.name}')">Vote for ${c.name}</button>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-  });
-}
-
-async function loadLeaderboard() {
-  try {
-    const res = await fetch("/.netlify/functions/votes");
-    const data = await res.json();
-    const votes = data.votes || data;
-    const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
-    let html = "";
-    divisions.forEach(div => {
-      const list = contestants
-        .filter(c => c.division === div)
-        .map(c => ({ ...c, votes: votes[c.id] || 0 }))
-        .sort((a, b) => b.votes - a.votes);
-      html += `<div class="lb-division">${div}</div>`;
-      list.forEach((c, i) => {
-        html += `<div class="lb-item"><span>${i + 1}. ${c.name}</span><strong>${c.votes} votes</strong></div>`;
-      });
-    });
-    document.getElementById("lb-list").innerHTML = html;
-  } catch (e) {
-    document.getElementById("lb-list").textContent = "Unable to load ranking";
-  }
-}
-
-function openCheckout(id, name) {
-  currentContestant = id;
-  currentQty = 1;
-  document.getElementById("modal-name").textContent = "Vote for " + name;
-  document.getElementById("qty").textContent = 1;
-  updateFeeDisplay();
-  document.getElementById("checkout-modal").classList.add("open");
-}
-
-function closeModal() {
-  document.getElementById("checkout-modal").classList.remove("open");
-}
-
-function changeQty(delta) {
-  currentQty = Math.max(1, currentQty + delta);
-  document.getElementById("qty").textContent = currentQty;
-  updateFeeDisplay();
-}
-
-function updateFeeDisplay() {
-  const net = currentQty * 5;
-  const gross = Math.round(((net + 0.30) / (1 - 0.029)) * 100) / 100;
-  document.getElementById("vote-count").textContent = currentQty;
-  document.getElementById("net-amount").textContent = net.toFixed(2);
-  document.getElementById("fee-amount").textContent = (gross - net).toFixed(2);
-  document.getElementById("gross-amount").textContent = gross.toFixed(2);
-}
-
-document.getElementById("pay-btn").onclick = async () => {
-  const res = await fetch("/.netlify/functions/votes", {
+function login() {
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+  const pin = document.getElementById("pin").value;
+  fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contestantId: currentContestant, quantity: currentQty })
+    body: JSON.stringify({ action: "login", username, password, pin })
+  }).then(r => r.json()).then(data => {
+    if (data.token) {
+      token = data.token;
+      localStorage.setItem("adminToken", token);
+      document.getElementById("login").classList.add("hidden");
+      document.getElementById("admin").classList.remove("hidden");
+      loadTotals();
+    } else {
+      document.getElementById("login-error").style.display = "block";
+      document.getElementById("login-error").textContent = data.error || "Login failed";
+    }
+  });
+}
+
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  event.target.classList.add("active");
+  document.getElementById("tab-totals").classList.add("hidden");
+  document.getElementById("tab-disputes").classList.add("hidden");
+  document.getElementById("tab-logs").classList.add("hidden");
+  document.getElementById("tab-settings").classList.add("hidden");
+  document.getElementById("tab-" + name).classList.remove("hidden");
+}
+
+async function loadTotals() {
+  const res = await fetch("/.netlify/functions/votes", {
+    headers: { Authorization: "Bearer " + token }
   });
   const data = await res.json();
-  if (data.url) window.location = data.url;
-  else alert(data.error || "Error");
-};
+  const votes = data.votes || {};
+  const tbody = document.getElementById("totals-body");
+  tbody.innerHTML = "";
+  contestants.forEach(c => {
+    const v = votes[c.id] || 0;
+    tbody.innerHTML += `
+      <tr>
+        <td>${c.name}</td>
+        <td class="votes-col">${v}</td>
+        <td class="action-col">
+          <input type="number" id="input-${c.id}" value="${v}" min="0">
+          <button class="set" onclick="setTotal('${c.id}')">Set</button>
+        </td>
+      </tr>
+    `;
+  });
+}
 
-document.getElementById("checkout-modal").addEventListener("click", e => {
-  if (e.target.id === "checkout-modal") closeModal();
-});
+async function setTotal(id) {
+  const val = parseInt(document.getElementById("input-" + id).value) || 0;
+  await fetch("/.netlify/functions/votes", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token
+    },
+    body: JSON.stringify({ action: "setVotes", contestantId: id, total: val })
+  });
+  loadTotals();
+}
 
-renderCards();
-loadLeaderboard();
-setInterval(loadLeaderboard, 15000);
+async function toggleVoting() {
+  await fetch("/.netlify/functions/votes", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token
+    },
+    body: JSON.stringify({ action: "toggleVoting" })
+  });
+  alert("Voting status updated");
+}
+
+if (token) {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("admin").classList.remove("hidden");
+  loadTotals();
+}
 </script>
 </body>
 </html>
