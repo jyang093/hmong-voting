@@ -150,6 +150,17 @@
     max-width: 680px;
     display: none;
   }
+  .success-banner {
+    background: #1a3a1a;
+    border: 1px solid #4a4;
+    color: #8f8;
+    text-align: center;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px auto;
+    max-width: 680px;
+    display: none;
+  }
 
   @media (max-width: 700px) {
     .container { padding: 10px; }
@@ -182,6 +193,7 @@
     </div>
   </header>
 
+  <div class="success-banner" id="success-banner">Thank you! Your votes have been added.</div>
   <div class="closed-banner" id="closed-banner">Voting is currently closed.</div>
 
   <div class="rules">
@@ -329,6 +341,11 @@ document.getElementById("pay-btn").onclick = async () => {
 document.getElementById("checkout-modal").addEventListener("click", e => {
   if (e.target.id === "checkout-modal") closeModal();
 });
+
+// Show success banner if returning from payment
+if (window.location.search.includes("success=true")) {
+  document.getElementById("success-banner").style.display = "block";
+}
 
 loadLeaderboard();
 setInterval(loadLeaderboard, 15000);
