@@ -167,20 +167,31 @@ const contestants = [
   { id: "anna-ying-lee", name: "Anna Ying Lee #3 – Mrs. Hmong USA" }
 ];
 
-let token = localStorage.getItem("adminToken");
+function getAdminHeaders() {
+  return {
+    "x-admin-user": localStorage.getItem("adminUser"),
+    "x-admin-password": localStorage.getItem("adminPassword"),
+    "x-admin-pin": localStorage.getItem("adminPin")
+  };
+}
 
 function login() {
   const username = document.getElementById("username").value;
   const password = document.getElementById("password").value;
   const pin = document.getElementById("pin").value;
+
   fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "login", username, password, pin })
+    method: "GET",
+    headers: {
+      "x-admin-user": username,
+      "x-admin-password": password,
+      "x-admin-pin": pin
+    }
   }).then(r => r.json()).then(data => {
-    if (data.token) {
-      token = data.token;
-      localStorage.setItem("adminToken", token);
+    if (data.votes) {
+      localStorage.setItem("adminUser", username);
+      localStorage.setItem("adminPassword", password);
+      localStorage.setItem("adminPin", pin);
       document.getElementById("login").classList.add("hidden");
       document.getElementById("admin").classList.remove("hidden");
       loadTotals();
@@ -188,6 +199,9 @@ function login() {
       document.getElementById("login-error").style.display = "block";
       document.getElementById("login-error").textContent = data.error || "Login failed";
     }
+  }).catch(() => {
+    document.getElementById("login-error").style.display = "block";
+    document.getElementById("login-error").textContent = "Login failed";
   });
 }
 
@@ -203,7 +217,7 @@ function showTab(name) {
 
 async function loadTotals() {
   const res = await fetch("/.netlify/functions/votes", {
-    headers: { Authorization: "Bearer " + token }
+    headers: getAdminHeaders()
   });
   const data = await res.json();
   const votes = data.votes || {};
@@ -230,9 +244,9 @@ async function setTotal(id) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + token
+      ...getAdminHeaders()
     },
-    body: JSON.stringify({ action: "setVotes", contestantId: id, total: val })
+    body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: val })
   });
   loadTotals();
 }
@@ -242,14 +256,14 @@ async function toggleVoting() {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + token
+      ...getAdminHeaders()
     },
-    body: JSON.stringify({ action: "toggleVoting" })
+    body: JSON.stringify({ action: "setVoting", open: false })
   });
   alert("Voting status updated");
 }
 
-if (token) {
+if (localStorage.getItem("adminPassword")) {
   document.getElementById("login").classList.add("hidden");
   document.getElementById("admin").classList.remove("hidden");
   loadTotals();
