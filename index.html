@@ -15,11 +15,21 @@
   .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
   header {
     text-align: center;
-    padding: 40px 20px 20px;
+    padding: 30px 20px 10px;
     background: linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
   }
-  header h1 { font-size: 2.2rem; margin-bottom: 8px; }
-  header p { color: #aaa; font-size: 1.05rem; }
+  .crowns {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 10px;
+  }
+  .crowns img { height: 70px; width: auto; mix-blend-mode: screen; }
+  header h1 { font-size: 2.2rem; margin-bottom: 6px; }
+  header p { color: #aaa; }
+  .nav-links { margin-top: 12px; }
+  .nav-links a { color: #fff; margin: 0 12px; text-decoration: none; font-size: 0.95rem; }
   .rules {
     background: #1a1a1a;
     border: 1px solid #333;
@@ -29,12 +39,19 @@
     max-width: 700px;
     text-align: center;
   }
-  .rules strong { color: #fff; }
+  .leaderboard {
+    background: #1a1a1a;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 30px 0;
+  }
+  .leaderboard h2 { margin-bottom: 12px; font-size: 1.3rem; }
+  .lb-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2a2a2a; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 20px;
-    margin-top: 30px;
+    margin-top: 10px;
   }
   .card {
     background: #1a1a1a;
@@ -44,29 +61,31 @@
   }
   .card img {
     width: 100%;
-    height: 320px;
+    height: 340px;
     object-fit: cover;
+    object-position: center 20%;
     background: #222;
   }
   .card-body { padding: 16px; }
-  .card h3 { font-size: 1.25rem; margin-bottom: 6px; }
-  .card .bio { color: #aaa; font-size: 0.9rem; margin-bottom: 12px; }
+  .card h3 { font-size: 1.2rem; margin-bottom: 12px; }
   .vote-btn {
     display: block;
+    width: 100%;
     background: #0074d4;
     color: #fff;
     text-align: center;
     padding: 12px;
+    border: none;
     border-radius: 8px;
-    text-decoration: none;
     font-weight: 600;
+    cursor: pointer;
   }
-  .division { margin: 40px 0 10px; font-size: 1.4rem; }
+  .division { margin: 36px 0 8px; font-size: 1.35rem; }
   #checkout-modal {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.7);
+    background: rgba(0,0,0,0.75);
     z-index: 100;
     align-items: center;
     justify-content: center;
@@ -79,20 +98,34 @@
     width: 90%;
     max-width: 400px;
   }
-  .qty-controls { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
-  .qty-controls button { width: 40px; height: 40px; font-size: 1.2rem; }
+  .qty-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0; }
+  .qty-controls button { width: 40px; height: 40px; font-size: 1.3rem; }
 </style>
 </head>
 <body>
 <div class="container">
   <header>
+    <div class="crowns">
+      <img src="https://i.imgur.com/yUjgcpx.png" alt="Crown">
+      <img src="https://i.imgur.com/LSr5EU9.png" alt="Crown">
+      <img src="https://i.imgur.com/lFkwZRM.png" alt="Crown">
+    </div>
     <h1>People's Choice Voting</h1>
     <p>Presented by The Hmong Inc.</p>
+    <div class="nav-links">
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="/faq.html">How Voting Works</a>
+    </div>
   </header>
 
   <div class="rules">
     <strong>Voting Rules</strong><br>
-    Each vote is $5 that goes directly to the contestant. A small processing fee is added at checkout. Votes are final once paid. Disputed payments have their votes removed.
+    Each vote is $5 that goes directly to the contestant. A small processing fee is added at checkout. Votes are final once paid. Operated by The Hmong Inc.
+  </div>
+
+  <div class="leaderboard" id="leaderboard">
+    <h2>Current Ranking</h2>
+    <div id="lb-list">Loading...</div>
   </div>
 
   <div id="contestants"></div>
@@ -106,39 +139,40 @@
       <span id="qty">1</span>
       <button onclick="changeQty(1)">+</button>
     </div>
-    <div id="fee-breakdown" style="margin:12px 0; font-size:0.95rem; color:#ccc;">
+    <div id="fee-breakdown" style="margin:12px 0; font-size:0.95rem; color:#ccc; text-align:center;">
       <div>Votes: <span id="vote-count">1</span> × $5.00 = $<span id="net-amount">5.00</span> <small>(to contestant)</small></div>
       <div>Processing fee: $<span id="fee-amount">0.46</span></div>
       <div style="margin-top:6px; font-weight:600; color:#fff;">Total charged: $<span id="gross-amount">5.46</span></div>
     </div>
     <button id="pay-btn" style="width:100%; padding:12px; background:#0074d4; color:#fff; border:none; border-radius:8px; font-weight:600;">Continue to Payment</button>
-    <button onclick="closeModal()" style="width:100%; margin-top:8px; background:#333;">Cancel</button>
+    <button onclick="closeModal()" style="width:100%; margin-top:8px; background:#333; color:#fff; border:none; padding:10px; border-radius:8px;">Cancel</button>
   </div>
 </div>
 
 <script>
 const contestants = [
-  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "#1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg", bio: "Miss Hmong Universe Contestant #1" },
-  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "#2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg", bio: "Miss Hmong Universe Contestant #2" },
-  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "#3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg", bio: "Miss Hmong Universe Contestant #3" },
-  { id: "jenna-moua", name: "Jenna Moua", number: "#1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg", bio: "Miss Hmong Universe Teen Contestant #1" },
-  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "#2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg", bio: "Miss Hmong Universe Teen Contestant #2" },
-  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "#3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/XMaKIGo.jpg", bio: "Miss Hmong Universe Teen Contestant #3" },
-  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "#1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg", bio: "Mrs. Hmong USA Contestant #1" },
-  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "#2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg", bio: "Mrs. Hmong USA Contestant #2" },
-  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "#3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg", bio: "Mrs. Hmong USA Contestant #3" }
+  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "#3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
+  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "#2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
+  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "#1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg" },
+  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "#3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/XMaKIGo.jpg" },
+  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "#2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
+  { id: "jenna-moua", name: "Jenna Moua", number: "#1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg" },
+  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "#3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" },
+  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "#2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg" },
+  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "#1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" }
 ];
 
 let currentQty = 1;
 let currentContestant = null;
 
-function render() {
+function renderCards() {
   const container = document.getElementById("contestants");
-  const divisions = [...new Set(contestants.map(c => c.division))];
+  const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
   container.innerHTML = "";
   divisions.forEach(div => {
-    container.innerHTML += `<h2 class="division">${div}</h2><div class="grid" id="grid-${div.replace(/\s+/g,'')}"></div>`;
-    const grid = document.getElementById("grid-" + div.replace(/\s+/g,''));
+    const safe = div.replace(/\s+/g, "");
+    container.innerHTML += `<h2 class="division">${div}</h2><div class="grid" id="grid-${safe}"></div>`;
+    const grid = document.getElementById("grid-" + safe);
     contestants.filter(c => c.division === div).forEach(c => {
       const card = document.createElement("div");
       card.className = "card";
@@ -146,13 +180,29 @@ function render() {
         <img src="${c.photo}" alt="${c.name}">
         <div class="card-body">
           <h3>${c.name} ${c.number}</h3>
-          <p class="bio">${c.bio}</p>
           <button class="vote-btn" onclick="openCheckout('${c.id}', '${c.name}')">Vote for ${c.name}</button>
         </div>
       `;
       grid.appendChild(card);
     });
   });
+}
+
+async function loadLeaderboard() {
+  try {
+    const res = await fetch("/.netlify/functions/votes");
+    const data = await res.json();
+    const votes = data.votes || data;
+    const list = contestants.map(c => ({
+      ...c,
+      votes: votes[c.id] || 0
+    })).sort((a, b) => b.votes - a.votes);
+    document.getElementById("lb-list").innerHTML = list.map((c, i) =>
+      `<div class="lb-item"><span>${i+1}. ${c.name} ${c.number}</span><strong>${c.votes}</strong></div>`
+    ).join("");
+  } catch (e) {
+    document.getElementById("lb-list").textContent = "Unable to load ranking";
+  }
 }
 
 function openCheckout(id, name) {
@@ -194,7 +244,13 @@ document.getElementById("pay-btn").onclick = async () => {
   else alert(data.error || "Error");
 };
 
-render();
+document.getElementById("checkout-modal").addEventListener("click", e => {
+  if (e.target.id === "checkout-modal") closeModal();
+});
+
+renderCards();
+loadLeaderboard();
+setInterval(loadLeaderboard, 15000);
 </script>
 </body>
 </html>
