@@ -3,229 +3,198 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin – Vote Manager</title>
+<title>Admin – People's Choice Voting</title>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f0f0f; color: #eee; margin: 0; padding: 20px; }
-  .container { max-width: 1000px; margin: 0 auto; }
-  .card { background: #1a1a1a; border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid #2a2a2a; }
-  h2, h3 { margin-top: 0; }
-  input, button { padding: 10px 12px; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; font-size: 0.95rem; }
-  button { background: #fff; color: #111; font-weight: 600; cursor: pointer; }
-  .hidden { display: none; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .stat { background: #222; padding: 16px; border-radius: 8px; text-align: center; }
-  .stat .number { font-size: 1.6rem; font-weight: 700; }
-  .success { color: #51cf66; } .failed { color: #ff6b6b; } .manual { color: #74c0fc; } .dispute { color: #ff922b; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #333; }
-  .votes-col, .money-col { width: 110px; text-align: center; }
-  .money { color: #51cf66; font-weight: 600; }
-  .login-box { max-width: 380px; }
-  .warning { color: #ff922b; font-size: 0.9rem; margin-top: 8px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f0f0f; color: #f5f5f5; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  h1 { margin-bottom: 20px; }
+  .login { max-width: 400px; margin: 80px auto; background: #1a1a1a; padding: 30px; border-radius: 12px; }
+  input, button, select { width: 100%; padding: 10px; margin: 8px 0; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; }
+  button { background: #0074d4; cursor: pointer; }
+  button.danger { background: #c0392b; }
+  button.success { background: #27ae60; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0; }
+  .stat { background: #1a1a1a; padding: 16px; border-radius: 10px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #333; }
+  th { background: #1a1a1a; }
+  .tabs { margin: 20px 0; }
+  .tabs button { width: auto; margin-right: 8px; background: #333; }
+  .tabs button.active { background: #0074d4; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .log { max-height: 400px; overflow-y: auto; background: #111; padding: 10px; border-radius: 8px; font-size: 0.85rem; }
 </style>
 </head>
 <body>
 <div class="container">
-  <div class="card login-box" id="login">
+  <div id="login-screen" class="login">
     <h2>Admin Login</h2>
-    <input type="text" id="username" placeholder="Username" style="width:100%; margin-bottom:10px;">
-    <input type="password" id="password" placeholder="Password" style="width:100%; margin-bottom:10px;">
-    <input type="password" id="pin" placeholder="PIN" style="width:100%; margin-bottom:10px;">
-    <button onclick="login()" style="width:100%;">Login</button>
-    <div id="lock-msg" class="warning hidden"></div>
+    <input id="user" placeholder="Username" value="adminjordan">
+    <input id="pass" type="password" placeholder="Password">
+    <input id="pin" type="password" placeholder="8-digit PIN">
+    <button onclick="login()">Login</button>
   </div>
 
-  <div id="panel" class="hidden">
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3>Overview</h3>
-        <button onclick="load()">Refresh</button>
-      </div>
-      <div class="stats" id="stats"></div>
+  <div id="admin-screen" style="display:none;">
+    <h1>People's Choice Voting – Admin</h1>
+    <div class="stats" id="stats"></div>
+
+    <div class="tabs">
+      <button class="active" onclick="showTab('totals')">Vote Totals</button>
+      <button onclick="showTab('disputes')">Disputes</button>
+      <button onclick="showTab('logs')">Full Logs</button>
+      <button onclick="showTab('settings')">Settings</button>
     </div>
-    <div class="card">
-      <h3>Vote Totals & Money Received</h3>
-      <div id="totals"></div>
+
+    <div id="totals" class="section active">
+      <table id="totals-table">
+        <tr><th>Contestant</th><th>Votes</th><th>Set New Total</th></tr>
+      </table>
+    </div>
+
+    <div id="disputes" class="section">
+      <div id="disputes-list"></div>
+    </div>
+
+    <div id="logs" class="section">
+      <button onclick="exportExcel()">Download Excel</button>
+      <div class="log" id="full-logs"></div>
+    </div>
+
+    <div id="settings" class="section">
+      <h3>Close Voting</h3>
+      <p style="color:#aaa; margin:10px 0;">This stops all new purchases. Rankings stay visible and you can still adjust totals.</p>
+      <button class="danger" onclick="closeVoting()">Close Voting</button>
+      <button class="success" onclick="openVoting()" style="margin-top:10px;">Re-open Voting</button>
     </div>
   </div>
 </div>
 
 <script>
-const groups = {
-  "Miss Hmong Universe": [
-    { id: "caslubnis-vang", name: "Caslubnis Vang" },
-    { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj" },
-    { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis" }
-  ],
-  "Miss Hmong Universe Teen": [
-    { id: "jenna-moua", name: "Jenna Moua" },
-    { id: "moona-payingsua-lo", name: "Moona Payingsua Lo" },
-    { id: "bailey-mai-see-her", name: "Bailey Mai See Her" }
-  ],
-  "Mrs. Hmong USA": [
-    { id: "hnub-ci-yaj", name: "Hnub Ci Yaj" },
-    { id: "nkauj-neeb-her", name: "Nkauj Neeb Her" },
-    { id: "anna-ying-lee", name: "Anna Ying Lee" }
-  ]
-};
-const allContestants = Object.values(groups).flat();
+let auth = {};
+let data = {};
 
-const REQUIRED_USERNAME = "adminjordan";
-const EMERGENCY_BYPASS = "1128";
-
-let password = "", pin = "";
-let allLogs = [], currentVotes = {};
-let attempts = parseInt(localStorage.getItem("adminAttempts") || "0");
-let lockUntil = parseInt(localStorage.getItem("adminLockUntil") || "0");
-let lastActivity = Date.now();
-const SESSION_MS = 45 * 60 * 1000;
-const LOCK_MS = 15 * 60 * 1000;
-
-function checkLock() {
-  if (Date.now() < lockUntil) {
-    const mins = Math.ceil((lockUntil - Date.now()) / 60000);
-    document.getElementById("lock-msg").textContent = `Locked. Try again in ${mins} minute(s).`;
-    document.getElementById("lock-msg").classList.remove("hidden");
-    return true;
-  }
-  document.getElementById("lock-msg").classList.add("hidden");
-  return false;
+function login() {
+  auth = {
+    user: document.getElementById("user").value,
+    pass: document.getElementById("pass").value,
+    pin: document.getElementById("pin").value
+  };
+  loadData();
 }
 
-async function login() {
-  if (checkLock()) return;
-
-  const params = new URLSearchParams(location.search);
-  if (params.get("bypass") === EMERGENCY_BYPASS) {
-    localStorage.removeItem("adminAttempts");
-    localStorage.removeItem("adminLockUntil");
-    attempts = 0;
-    lockUntil = 0;
-    history.replaceState({}, "", location.pathname);
-  }
-
-  const username = document.getElementById("username").value.trim();
-  password = document.getElementById("password").value;
-  pin = document.getElementById("pin").value;
-
-  if (username !== REQUIRED_USERNAME) {
-    attempts++;
-    localStorage.setItem("adminAttempts", attempts);
-    if (attempts >= 5) {
-      lockUntil = Date.now() + LOCK_MS;
-      localStorage.setItem("adminLockUntil", lockUntil);
-      checkLock();
-    }
-    return alert("Wrong username, password, or PIN");
-  }
-
-  const res = await fetch("/.netlify/functions/votes?admin=1", {
-    headers: { "x-admin-password": password, "x-admin-pin": pin }
-  });
-
-  if (!res.ok) {
-    attempts++;
-    localStorage.setItem("adminAttempts", attempts);
-    if (attempts >= 5) {
-      lockUntil = Date.now() + LOCK_MS;
-      localStorage.setItem("adminLockUntil", lockUntil);
-      checkLock();
-    }
-    return alert("Wrong username, password, or PIN");
-  }
-
-  attempts = 0;
-  localStorage.setItem("adminAttempts", "0");
-  lastActivity = Date.now();
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("panel").classList.remove("hidden");
-  load();
-  startSessionWatch();
-}
-
-function startSessionWatch() {
-  setInterval(() => {
-    if (Date.now() - lastActivity > SESSION_MS) location.reload();
-  }, 30000);
-  document.addEventListener("click", () => lastActivity = Date.now());
-  document.addEventListener("keypress", () => lastActivity = Date.now());
-}
-
-function calculateStats() {
-  let successful = 0, successfulMoney = 0, failed = 0, manual = 0, disputes = 0;
-  allLogs.forEach(log => {
-    if (log.type === "payment" && log.status !== "failed") {
-      successful++; successfulMoney += log.amount || 0;
-    } else if (log.type === "payment" && log.status === "failed") failed++;
-    else if (log.type === "manual") {
-      manual++;
-      const n = (log.note || "").toLowerCase();
-      if (n.includes("dispute") || n.includes("chargeback") || n.includes("refund")) disputes++;
+async function loadData() {
+  const res = await fetch("/.netlify/functions/votes", {
+    headers: {
+      "x-admin-user": auth.user,
+      "x-admin-password": auth.pass,
+      "x-admin-pin": auth.pin
     }
   });
-  return { successful, successfulMoney, failed, manual, disputes };
+  if (!res.ok) { alert("Login failed"); return; }
+  data = await res.json();
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("admin-screen").style.display = "block";
+  render();
 }
 
-function calculateMoney() {
-  const money = {};
-  allContestants.forEach(c => money[c.id] = 0);
-  allLogs.forEach(log => {
-    if (log.type === "payment" && log.status !== "failed" && money[log.contestantId] !== undefined)
-      money[log.contestantId] += log.amount || 0;
-  });
-  return money;
-}
-
-async function load() {
-  const res = await fetch("/.netlify/functions/votes?admin=1", {
-    headers: { "x-admin-password": password, "x-admin-pin": pin }
-  });
-  const data = await res.json();
-  currentVotes = data.votes || {};
-  allLogs = data.logs || [];
-
-  const s = calculateStats();
+function render() {
+  // Stats
+  const logs = data.logs || [];
+  const success = logs.filter(l => l.status === "succeeded").length;
+  const failed = logs.filter(l => l.status === "failed").length;
+  const disputes = logs.filter(l => l.type === "dispute").length;
   document.getElementById("stats").innerHTML = `
-    <div class="stat"><div class="number success">${s.successful}</div><div>Successful</div></div>
-    <div class="stat"><div class="number success">$${s.successfulMoney.toFixed(2)}</div><div>Money Received</div></div>
-    <div class="stat"><div class="number failed">${s.failed}</div><div>Failed</div></div>
-    <div class="stat"><div class="number manual">${s.manual}</div><div>Manual Changes</div></div>
-    <div class="stat"><div class="number dispute">${s.disputes}</div><div>Dispute Notes</div></div>
+    <div class="stat"><strong>${success}</strong><br>Successful</div>
+    <div class="stat"><strong>${failed}</strong><br>Failed</div>
+    <div class="stat"><strong>${disputes}</strong><br>Disputes</div>
+    <div class="stat"><strong>${data.settings?.votingOpen ? "Open" : "Closed"}</strong><br>Voting</div>
   `;
 
-  const money = calculateMoney();
-  let html = "";
-  for (const [title, contestants] of Object.entries(groups)) {
-    html += `<h4>${title}</h4><table><tr><th>Name</th><th class="votes-col">Votes</th><th class="money-col">Money</th><th>Set Total</th></tr>`;
-    contestants.forEach(c => {
-      const count = currentVotes[c.id] || 0;
-      html += `<tr>
-        <td>${c.name}</td>
-        <td class="votes-col"><strong>${count}</strong></td>
-        <td class="money-col money">$${(money[c.id]||0).toFixed(2)}</td>
-        <td><input type="number" id="input-${c.id}" value="${count}" style="width:70px"> <button onclick="setTotal('${c.id}')">Save</button></td>
-      </tr>`;
-    });
-    html += `</table>`;
-  }
-  document.getElementById("totals").innerHTML = html;
+  // Totals
+  const table = document.getElementById("totals-table");
+  table.innerHTML = "<tr><th>Contestant</th><th>Votes</th><th>Set New Total</th></tr>";
+  Object.entries(data.votes || {}).forEach(([id, votes]) => {
+    table.innerHTML += `<tr>
+      <td>${id}</td>
+      <td>${votes}</td>
+      <td><input type="number" id="set-${id}" value="${votes}" style="width:80px"> <button onclick="setTotal('${id}')">Set</button></td>
+    </tr>`;
+  });
+
+  // Disputes
+  const dList = document.getElementById("disputes-list");
+  dList.innerHTML = "";
+  logs.filter(l => l.type === "dispute").forEach(d => {
+    dList.innerHTML += `<div style="background:#1a1a1a;padding:12px;margin:8px 0;border-radius:8px;">
+      <strong>${d.contestantId || "unknown"}</strong> – $${d.amount || 0} – ${d.status || ""}<br>
+      <small>${d.time}</small><br>
+      ${d.status !== "evidence-submitted" ? `<button onclick="submitEvidence('${d.paymentId}')">Submit Evidence</button>` : "<span style='color:#27ae60'>Evidence Submitted</span>"}
+      ${d.status === "won" ? `<button class="success" onclick="restoreVotes('${d.contestantId}', ${d.quantity || 1})">Restore Votes</button>` : ""}
+    </div>`;
+  });
+
+  // Logs
+  document.getElementById("full-logs").innerHTML = logs.map(l => 
+    `<div>${l.time} | ${l.type} | ${l.contestantId || ""} | ${l.status || ""} | ${l.note || ""}</div>`
+  ).join("");
 }
 
 async function setTotal(id) {
-  const confirmPin = prompt("Re-enter PIN to confirm change:");
-  if (confirmPin !== pin) return alert("PIN does not match");
-  const newTotal = parseInt(document.getElementById(`input-${id}`).value, 10);
-  const note = prompt("Optional note:") || "";
-  await fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-admin-password": password, "x-admin-pin": pin },
-    body: JSON.stringify({ admin: true, contestantId: id, newTotal, note })
-  });
-  load();
+  const newTotal = document.getElementById("set-" + id).value;
+  const note = prompt("Note (optional):") || "";
+  await adminPost({ action: "setTotal", contestantId: id, newTotal, note });
+  loadData();
 }
 
-checkLock();
+async function submitEvidence(disputeId) {
+  if (!confirm("Submit evidence to Stripe?")) return;
+  await adminPost({ action: "submitEvidence", disputeId });
+  loadData();
+}
+
+async function restoreVotes(contestantId, quantity) {
+  if (!confirm("Restore these votes?")) return;
+  await adminPost({ action: "restoreVotes", contestantId, quantity });
+  loadData();
+}
+
+async function closeVoting() {
+  if (!confirm("This will stop all new vote purchases. Continue?")) return;
+  await adminPost({ action: "setVoting", open: false });
+  loadData();
+}
+
+async function openVoting() {
+  await adminPost({ action: "setVoting", open: true });
+  loadData();
+}
+
+async function adminPost(body) {
+  await fetch("/.netlify/functions/votes", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-user": auth.user,
+      "x-admin-password": auth.pass,
+      "x-admin-pin": auth.pin
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+function showTab(id) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  event.target.classList.add("active");
+}
+
+function exportExcel() {
+  alert("Excel export: copy the logs or use the printable report for now. Full .xlsx generation can be added next if needed.");
+}
 </script>
 </body>
 </html>
