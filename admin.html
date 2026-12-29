@@ -12,6 +12,7 @@
   .contestant { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #333; }
   .hidden { display: none; }
   .controls button { width: 36px; margin: 0 4px; }
+  h3 { margin-top: 20px; }
 </style>
 </head>
 <body>
@@ -22,22 +23,32 @@
     <button onclick="login()" style="width:100%">Login</button>
   </div>
   <div id="panel" class="hidden">
-    <h3>Adjust Votes</h3>
-    <div id="list"></div>
+    <h3>Miss Hmong Universe</h3>
+    <div id="universe"></div>
+    <h3>Miss Hmong Universe Teen</h3>
+    <div id="teen"></div>
+    <h3>Mrs. Hmong USA</h3>
+    <div id="mrs"></div>
   </div>
 </div>
 
 <script>
-const names = {
-  "caslubnis-vang": "Caslubnis Vang",
-  "nkauj-sua-thoj": "Nkauj Sua Thoj",
-  "lily-maiv-nyiaj-lis": "Lily Maiv Nyiaj Lis",
-  "jenna-moua": "Jenna Moua",
-  "moona-payingsua-lo": "Moona Payingsua Lo",
-  "bailey-mai-see-her": "Bailey Mai See Her",
-  "hnub-ci-yaj": "Hnub Ci Yaj",
-  "nkauj-neeb-her": "Nkauj Neeb Her",
-  "anna-ying-lee": "Anna Ying Lee"
+const groups = {
+  universe: [
+    { id: "caslubnis-vang", name: "Caslubnis Vang" },
+    { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj" },
+    { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis" }
+  ],
+  teen: [
+    { id: "jenna-moua", name: "Jenna Moua" },
+    { id: "moona-payingsua-lo", name: "Moona Payingsua Lo" },
+    { id: "bailey-mai-see-her", name: "Bailey Mai See Her" }
+  ],
+  mrs: [
+    { id: "hnub-ci-yaj", name: "Hnub Ci Yaj" },
+    { id: "nkauj-neeb-her", name: "Nkauj Neeb Her" },
+    { id: "anna-ying-lee", name: "Anna Ying Lee" }
+  ]
 };
 
 async function login() {
@@ -56,20 +67,24 @@ async function load(password) {
     headers: { "x-admin-password": password }
   });
   const votes = await res.json();
-  const list = document.getElementById("list");
-  list.innerHTML = "";
-  for (const [id, count] of Object.entries(votes)) {
-    const div = document.createElement("div");
-    div.className = "contestant";
-    div.innerHTML = `
-      <span>${names[id] || id}</span>
-      <span class="controls">
-        <button onclick="adjust('${id}', -1, '${password}')">−</button>
-        <strong>${count}</strong>
-        <button onclick="adjust('${id}', 1, '${password}')">+</button>
-      </span>
-    `;
-    list.appendChild(div);
+
+  for (const [group, contestants] of Object.entries(groups)) {
+    const container = document.getElementById(group);
+    container.innerHTML = "";
+    contestants.forEach(c => {
+      const count = votes[c.id] || 0;
+      const div = document.createElement("div");
+      div.className = "contestant";
+      div.innerHTML = `
+        <span>${c.name}</span>
+        <span class="controls">
+          <button onclick="adjust('${c.id}', -1, '${password}')">−</button>
+          <strong>${count}</strong>
+          <button onclick="adjust('${c.id}', 1, '${password}')">+</button>
+        </span>
+      `;
+      container.appendChild(div);
+    });
   }
 }
 
