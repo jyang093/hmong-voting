@@ -11,8 +11,22 @@
     background: #0f0f0f;
     color: #f5f5f5;
     line-height: 1.5;
+    position: relative;
   }
-  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background: url("https://i.imgur.com/your-logo-here.png") center/contain no-repeat;
+    opacity: 0.06;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
   header {
     text-align: center;
     padding: 50px 20px 30px;
@@ -95,6 +109,13 @@
   #ranking h2 { text-align: center; margin-bottom: 12px; }
   #ranking-list { list-style: none; }
   #ranking-list li { padding: 8px 0; border-bottom: 1px solid #333; }
+  .terms {
+    text-align: center;
+    color: #888;
+    font-size: 0.85rem;
+    margin: 30px auto 40px;
+    max-width: 700px;
+  }
 </style>
 </head>
 <body>
@@ -114,6 +135,11 @@
     </div>
 
     <div id="contestants"></div>
+
+    <p class="terms">
+      By completing a purchase you agree that votes are non-refundable and support the selected contestant. 
+      All sales are final. Payment is processed securely by Stripe.
+    </p>
   </div>
 
 <script>
