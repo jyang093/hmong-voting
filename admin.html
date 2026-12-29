@@ -262,6 +262,16 @@ function sortLogs(key) {
   renderLogs();
 }
 
+function getContestantMoney(contestantId) {
+  let money = 0;
+  allLogs.forEach(log => {
+    if (log.type === "payment" && log.status === "succeeded" && log.contestantId === contestantId) {
+      money += (log.quantity || 1) * 5;
+    }
+  });
+  return money;
+}
+
 function renderLogs() {
   const sorted = [...allLogs].sort((a, b) => {
     let va = a[sortKey] || "";
@@ -380,7 +390,7 @@ async function loadData() {
   tbody.innerHTML = "";
   contestants.forEach(c => {
     const v = votes[c.id] || 0;
-    const money = v * 5;
+    const money = getContestantMoney(c.id);
     tbody.innerHTML += '<tr><td>' + c.name + '</td><td class="votes-col">' + v + '</td><td class="money-col">$' + money.toFixed(2) + '</td><td class="action-col"><input type="number" id="input-' + c.id + '" value="' + v + '" min="0"> <button class="set" onclick="setTotal(\'' + c.id + '\')">Set</button> <button class="pdf" onclick="generatePDF(\'' + c.id + '\', \'' + c.name.replace(/'/g, "\\'") + '\', ' + v + ', ' + money + ')">PDF</button></td></tr>';
   });
 
@@ -430,7 +440,8 @@ function exportExcel() {
   csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised ($5 each)\n";
   contestants.forEach(c => {
     const v = parseInt(document.getElementById("input-" + c.id)?.value) || 0;
-    csv += '"' + c.name + '",' + v + ',' + (v * 5) + '\n';
+    const money = getContestantMoney(c.id);
+    csv += '"' + c.name + '",' + v + ',' + money + '\n';
   });
 
   const blob = new Blob([csv], { type: "text/csv" });
@@ -443,24 +454,55 @@ function exportExcel() {
 }
 
 function generatePDF(id, name, votes, money) {
-  const win = window.open("", "_blank");
-  win.document.write('<html><head><title>Report – ' + name + '</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#000;background:#fff}h1{font-size:24px;margin-bottom:8px}h2{font-size:18px;margin:20px 0 10px}.box{border:1px solid #ccc;padding:16px;margin:10px 0;border-radius:6px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f4f4f4}.footer{margin-top:40px;font-size:12px;color:#666}</style></head><body>');
-  win.document.write('<h1>People\'s Choice Voting – Contestant Report</h1>');
-  win.document.write('<p><strong>Generated:</strong> ' + new Date().toLocaleString() + '</p>');
-  win.document.write('<div class="box"><h2>' + name + '</h2><p><strong>Contestant ID:</strong> ' + id + '</p><p><strong>Total Votes:</strong> ' + votes + '</p><p><strong>Money Raised (net $5 per vote):</strong> $' + money.toFixed(2) + '</p></div>');
-  win.document.write('<h2>Related Transactions</h2><table><tr><th>Time</th><th>Type</th><th>Details</th></tr>');
   const related = allLogs.filter(l => l.contestantId === id);
-  if (related.length === 0) {
-    win.document.write('<tr><td colspan="3">No transactions</td></tr>');
-  } else {
-    related.forEach(l => {
+  const win = window.open("", "_blank");
+  win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>Contestant Report – ${name}</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 700px; margin: 40px auto; padding: 30px; color: #222; line-height: 1.5; }
+    h1 { font-size: 26px; margin-bottom: 4px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+    .subtitle { color: #555; font-size: 14px; margin-bottom: 30px; }
+    .box { border: 1px solid #ddd; padding: 20px; margin: 20px 0; border-radius: 4px; background: #fafafa; }
+    .box h2 { margin: 0 0 12px 0; font-size: 20px; }
+    .label { font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background: #f0f0f0; }
+    .footer { margin-top: 50px; font-size: 12px; color: #666; text-align: center; border-top: 1px solid #ddd; padding-top: 12px; }
+    @media print { body { margin: 0; padding: 20px; } }
+  </style>
+</head>
+<body>
+  <h1>People's Choice Voting</h1>
+  <div class="subtitle">Contestant Report • Generated ${new Date().toLocaleString()}</div>
+
+  <div class="box">
+    <h2>${name}</h2>
+    <p><span class="label">Contestant ID:</span> ${id}</p>
+    <p><span class="label">Total Votes:</span> ${votes}</p>
+    <p><span class="label">Money Raised:</span> $${money.toFixed(2)} <small>($5 net per vote)</small></p>
+  </div>
+
+  <h3>Transaction History</h3>
+  <table>
+    <tr><th>Date</th><th>Type</th><th>Details</th></tr>
+    ${related.length === 0 ? '<tr><td colspan="3">No transactions recorded</td></tr>' : related.map(l => {
       const time = l.time ? new Date(l.time).toLocaleString() : "";
-      const details = l.type === "payment" ? "+" + (l.quantity||1) + " votes · $" + (l.amount||"") : (l.note || l.status || "");
-      win.document.write('<tr><td>' + time + '</td><td>' + (l.type || "") + '</td><td>' + details + '</td></tr>');
-    });
-  }
-  win.document.write('</table><div class="footer">Operated by The Hmong Inc. • $5 per vote goes directly to the contestant. Processing fees are separate.</div>');
-  win.document.write('<script>window.print();<\/script></body></html>');
+      const details = l.type === "payment" 
+        ? "+" + (l.quantity || 1) + " vote(s) • $" + (l.amount || "") 
+        : (l.note || l.status || l.type || "");
+      return `<tr><td>${time}</td><td>${l.type || ""}</td><td>${details}</td></tr>`;
+    }).join("")}
+  </table>
+
+  <div class="footer">
+    Operated by The Hmong Inc. • All $5 per vote goes directly to the contestant. Processing fees are separate and disclosed at checkout.
+  </div>
+  <script>window.print();<\/script>
+</body>
+</html>`);
   win.document.close();
 }
 
