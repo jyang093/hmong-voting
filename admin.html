@@ -5,96 +5,118 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin – Vote Manager</title>
 <style>
-  body { font-family: -apple-system, sans-serif; background: #111; color: #eee; padding: 40px; }
-  .box { max-width: 560px; margin: 0 auto; background: #1a1a1a; padding: 24px; border-radius: 12px; }
-  input, button { padding: 10px; margin: 8px 0; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; }
+  body { font-family: -apple-system, sans-serif; background: #111; color: #eee; padding: 20px; }
+  .box { max-width: 800px; margin: 0 auto; background: #1a1a1a; padding: 24px; border-radius: 12px; }
+  input, button, textarea { padding: 8px; margin: 4px; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; }
   button { background: #fff; color: #111; font-weight: 600; cursor: pointer; }
-  .contestant { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #333; }
   .hidden { display: none; }
-  .controls button { width: 36px; margin: 0 4px; }
-  h3 { margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { padding: 8px; text-align: left; border-bottom: 1px solid #333; }
+  .section { margin-bottom: 30px; }
+  h3 { border-bottom: 1px solid #444; padding-bottom: 6px; }
 </style>
 </head>
 <body>
 <div class="box">
-  <h2>Admin Login</h2>
+  <h2>Admin</h2>
   <div id="login">
-    <input type="password" id="password" placeholder="Admin password" style="width:100%">
-    <button onclick="login()" style="width:100%">Login</button>
+    <input type="password" id="password" placeholder="Password" style="width:200px">
+    <button onclick="login()">Login</button>
   </div>
+
   <div id="panel" class="hidden">
-    <h3>Miss Hmong Universe</h3>
-    <div id="universe"></div>
-    <h3>Miss Hmong Universe Teen</h3>
-    <div id="teen"></div>
-    <h3>Mrs. Hmong USA</h3>
-    <div id="mrs"></div>
+    <div class="section">
+      <h3>Vote Totals</h3>
+      <div id="totals"></div>
+    </div>
+    <div class="section">
+      <h3>Full Payment & Change Log</h3>
+      <div id="logs"></div>
+    </div>
   </div>
 </div>
 
 <script>
 const groups = {
-  universe: [
+  "Miss Hmong Universe": [
     { id: "caslubnis-vang", name: "Caslubnis Vang" },
     { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj" },
     { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis" }
   ],
-  teen: [
+  "Miss Hmong Universe Teen": [
     { id: "jenna-moua", name: "Jenna Moua" },
     { id: "moona-payingsua-lo", name: "Moona Payingsua Lo" },
     { id: "bailey-mai-see-her", name: "Bailey Mai See Her" }
   ],
-  mrs: [
+  "Mrs. Hmong USA": [
     { id: "hnub-ci-yaj", name: "Hnub Ci Yaj" },
     { id: "nkauj-neeb-her", name: "Nkauj Neeb Her" },
     { id: "anna-ying-lee", name: "Anna Ying Lee" }
   ]
 };
 
+let password = "";
+
 async function login() {
-  const password = document.getElementById("password").value;
+  password = document.getElementById("password").value;
   const res = await fetch("/.netlify/functions/votes?admin=1", {
     headers: { "x-admin-password": password }
   });
   if (!res.ok) return alert("Wrong password");
   document.getElementById("login").classList.add("hidden");
   document.getElementById("panel").classList.remove("hidden");
-  load(password);
+  load();
 }
 
-async function load(password) {
+async function load() {
   const res = await fetch("/.netlify/functions/votes?admin=1", {
     headers: { "x-admin-password": password }
   });
-  const votes = await res.json();
+  const data = await res.json();
+  const votes = data.votes || {};
+  const logs = data.logs || [];
 
-  for (const [group, contestants] of Object.entries(groups)) {
-    const container = document.getElementById(group);
-    container.innerHTML = "";
+  let html = "";
+  for (const [title, contestants] of Object.entries(groups)) {
+    html += `<h4>${title}</h4><table><tr><th>Name</th><th>Votes</th><th>Set New Total</th></tr>`;
     contestants.forEach(c => {
       const count = votes[c.id] || 0;
-      const div = document.createElement("div");
-      div.className = "contestant";
-      div.innerHTML = `
-        <span>${c.name}</span>
-        <span class="controls">
-          <button onclick="adjust('${c.id}', -1, '${password}')">−</button>
-          <strong>${count}</strong>
-          <button onclick="adjust('${c.id}', 1, '${password}')">+</button>
-        </span>
-      `;
-      container.appendChild(div);
+      html += `<tr>
+        <td>${c.name}</td>
+        <td><strong>${count}</strong></td>
+        <td>
+          <input type="number" id="input-${c.id}" value="${count}" style="width:80px">
+          <button onclick="setTotal('${c.id}')">Save</button>
+        </td>
+      </tr>`;
     });
+    html += `</table>`;
   }
+  document.getElementById("totals").innerHTML = html;
+
+  let logHtml = `<table><tr><th>Time</th><th>Type</th><th>Contestant</th><th>Details</th></tr>`;
+  logs.forEach(log => {
+    const name = Object.values(groups).flat().find(c => c.id === log.contestantId)?.name || log.contestantId;
+    const time = new Date(log.time).toLocaleString();
+    let details = "";
+    if (log.type === "payment") details = `${log.quantity} votes • $${log.amount} • ${log.paymentId || ""}`;
+    if (log.type === "manual") details = `${log.oldTotal} → ${log.newTotal} ${log.note ? "(" + log.note + ")" : ""}`;
+    logHtml += `<tr><td>${time}</td><td>${log.type}</td><td>${name}</td><td>${details}</td></tr>`;
+  });
+  logHtml += `</table>`;
+  document.getElementById("logs").innerHTML = logHtml || "<p>No logs yet</p>";
 }
 
-async function adjust(id, delta, password) {
+async function setTotal(id) {
+  const input = document.getElementById(`input-${id}`);
+  const newTotal = parseInt(input.value, 10);
+  const note = prompt("Optional note (e.g. chargeback, correction):") || "";
   await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-admin-password": password },
-    body: JSON.stringify({ admin: true, contestantId: id, delta })
+    body: JSON.stringify({ admin: true, contestantId: id, newTotal, note })
   });
-  load(password);
+  load();
 }
 </script>
 </body>
