@@ -278,24 +278,17 @@ function renderLogs() {
   const tbody = document.getElementById("logs-body");
   tbody.innerHTML = "";
   if (sorted.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888;">No logs yet</td></tr>`;
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">No logs yet</td></tr>';
     return;
   }
   sorted.forEach(log => {
     const time = log.time ? new Date(log.time).toLocaleString() : "";
     const contestant = log.contestantId || "-";
     let details = log.note || "";
-    if (log.type === "payment") details = `+${log.quantity || 1} votes · $${log.amount || ""} · ${log.email || ""}`;
-    if (log.type === "manual") details = `Set to ${log.newTotal} (was ${log.oldTotal}) ${log.note || ""}`;
+    if (log.type === "payment") details = "+" + (log.quantity || 1) + " votes · $" + (log.amount || "") + " · " + (log.email || "");
+    if (log.type === "manual") details = "Set to " + log.newTotal + " (was " + log.oldTotal + ") " + (log.note || "");
     if (log.type === "dispute") details = log.note || log.status || "";
-    tbody.innerHTML += `
-      <tr>
-        <td>${time}</td>
-        <td class="log-type">${log.type || ""}</td>
-        <td>${contestant}</td>
-        <td>${details}</td>
-      </tr>
-    `;
+    tbody.innerHTML += "<tr><td>" + time + "</td><td class=\"log-type\">" + (log.type || "") + "</td><td>" + contestant + "</td><td>" + details + "</td></tr>";
   });
 }
 
@@ -304,7 +297,7 @@ function renderDisputes() {
   const tbody = document.getElementById("disputes-body");
   tbody.innerHTML = "";
   if (disputes.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888;">No disputes</td></tr>`;
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">No disputes</td></tr>';
     return;
   }
   disputes.forEach(d => {
@@ -313,18 +306,7 @@ function renderDisputes() {
     const amount = d.amount ? "$" + d.amount : "-";
     const status = d.status || "open";
     const qty = d.quantity || 1;
-    tbody.innerHTML += `
-      <tr class="dispute-row">
-        <td>${time}</td>
-        <td>${contestant}</td>
-        <td>${amount}</td>
-        <td>${status}</td>
-        <td>
-          <button class="dispute-btn" onclick="submitEvidence('${d.paymentId || ""}', '${contestant}', ${qty})">Submit Evidence</button>
-          <button class="restore" onclick="restoreVotes('${contestant}', ${qty})">Restore Votes</button>
-        </td>
-      </tr>
-    `;
+    tbody.innerHTML += '<tr class="dispute-row"><td>' + time + '</td><td>' + contestant + '</td><td>' + amount + '</td><td>' + status + '</td><td><button class="dispute-btn" onclick="submitEvidence(\'' + (d.paymentId || "") + '\', \'' + contestant + '\', ' + qty + ')">Submit Evidence</button> <button class="restore" onclick="restoreVotes(\'' + contestant + '\', ' + qty + ')">Restore Votes</button></td></tr>';
   });
 }
 
@@ -333,7 +315,7 @@ async function submitEvidence(disputeId, contestantId, quantity) {
     alert("No dispute ID found");
     return;
   }
-  const evidenceText = `Votes delivered instantly to the live public ranking. Terms and fee breakdown were displayed before payment. Each $5 vote goes directly to the contestant. This is a digital good with no physical delivery.`;
+  const evidenceText = "Votes delivered instantly to the live public ranking. Terms and fee breakdown were displayed before payment. Each $5 vote goes directly to the contestant. This is a digital good with no physical delivery.";
   const res = await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAdminHeaders() },
@@ -355,7 +337,7 @@ async function submitEvidence(disputeId, contestantId, quantity) {
 }
 
 async function restoreVotes(contestantId, quantity) {
-  if (!confirm(`Restore ${quantity} votes to ${contestantId}?`)) return;
+  if (!confirm("Restore " + quantity + " votes to " + contestantId + "?")) return;
   await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAdminHeaders() },
@@ -399,18 +381,7 @@ async function loadData() {
   contestants.forEach(c => {
     const v = votes[c.id] || 0;
     const money = v * 5;
-    tbody.innerHTML += `
-      <tr>
-        <td>${c.name}</td>
-        <td class="votes-col">${v}</td>
-        <td class="money-col">$${money.toFixed(2)}</td>
-        <td class="action-col">
-          <input type="number" id="input-${c.id}" value="${v}" min="0">
-          <button class="set" onclick="setTotal('${c.id}')">Set</button>
-          <button class="pdf" onclick="generatePDF('${c.id}', '${c.name.replace(/'/g, "\\'")}', ${v}, ${money})">PDF</button>
-        </td>
-      </tr>
-    `;
+    tbody.innerHTML += '<tr><td>' + c.name + '</td><td class="votes-col">' + v + '</td><td class="money-col">$' + money.toFixed(2) + '</td><td class="action-col"><input type="number" id="input-' + c.id + '" value="' + v + '" min="0"> <button class="set" onclick="setTotal(\'' + c.id + '\')">Set</button> <button class="pdf" onclick="generatePDF(\'' + c.id + '\', \'' + c.name.replace(/'/g, "\\'") + '\', ' + v + ', ' + money + ')">PDF</button></td></tr>';
   });
 
   renderLogs();
@@ -452,14 +423,14 @@ function exportExcel() {
     const amount = log.amount || "";
     const email = (log.email || "").replace(/,/g, " ");
     const note = (log.note || "").replace(/,/g, " ");
-    const details = type === "payment" ? `+${qty} votes` : (log.note || "");
-    csv += `"${time}","${type}","${contestant}","${details}","${qty}","${amount}","${email}","${note}"\n`;
+    const details = type === "payment" ? "+" + qty + " votes" : (log.note || "");
+    csv += '"' + time + '","' + type + '","' + contestant + '","' + details + '","' + qty + '","' + amount + '","' + email + '","' + note + '"\n';
   });
 
   csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised ($5 each)\n";
   contestants.forEach(c => {
     const v = parseInt(document.getElementById("input-" + c.id)?.value) || 0;
-    csv += `"${c.name}",${v},${v * 5}\n`;
+    csv += '"' + c.name + '",' + v + ',' + (v * 5) + '\n';
   });
 
   const blob = new Blob([csv], { type: "text/csv" });
@@ -473,48 +444,23 @@ function exportExcel() {
 
 function generatePDF(id, name, votes, money) {
   const win = window.open("", "_blank");
-  win.document.write(`
-    <html>
-    <head>
-      <title>Report – ${name}</title>
-      <style>
-        body { font-family: Arial, sans-serif; padding: 40px; color: #000; background: #fff; }
-        h1 { font-size: 24px; margin-bottom: 8px; }
-        h2 { font-size: 18px; margin: 20px 0 10px; }
-        .box { border: 1px solid #ccc; padding: 16px; margin: 10px 0; border-radius: 6px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background: #f4f4f4; }
-        .footer { margin-top: 40px; font-size: 12px; color: #666; }
-      </style>
-    </head>
-    <body>
-      <h1>People's Choice Voting – Contestant Report</h1>
-      <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-      <div class="box">
-        <h2>${name}</h2>
-        <p><strong>Contestant ID:</strong> ${id}</p>
-        <p><strong>Total Votes:</strong> ${votes}</p>
-        <p><strong>Money Raised (net $5 per vote):</strong> $${money.toFixed(2)}</p>
-      </div>
-      <h2>Related Transactions</h2>
-      <table>
-        <tr><th>Time</th><th>Type</th><th>Details</th></tr>
-        ${allLogs.filter(l => l.contestantId === id).map(l => `
-          <tr>
-            <td>${l.time ? new Date(l.time).toLocaleString() : ""}</td>
-            <td>${l.type || ""}</td>
-            <td>${l.type === "payment" ? "+" + (l.quantity||1) + " votes · $" + (l.amount||"") : (l.note || l.status || "")}</td>
-          </tr>
-        `).join("") || "<tr><td colspan='3'>No transactions</td></tr>"}
-      </table>
-      <div class="footer">
-        Operated by The Hmong Inc. • $5 per vote goes directly to the contestant. Processing fees are separate.
-      </div>
-      <script>window.print();</script>
-    </body>
-    </html>
-  `);
+  win.document.write('<html><head><title>Report – ' + name + '</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#000;background:#fff}h1{font-size:24px;margin-bottom:8px}h2{font-size:18px;margin:20px 0 10px}.box{border:1px solid #ccc;padding:16px;margin:10px 0;border-radius:6px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f4f4f4}.footer{margin-top:40px;font-size:12px;color:#666}</style></head><body>');
+  win.document.write('<h1>People\'s Choice Voting – Contestant Report</h1>');
+  win.document.write('<p><strong>Generated:</strong> ' + new Date().toLocaleString() + '</p>');
+  win.document.write('<div class="box"><h2>' + name + '</h2><p><strong>Contestant ID:</strong> ' + id + '</p><p><strong>Total Votes:</strong> ' + votes + '</p><p><strong>Money Raised (net $5 per vote):</strong> $' + money.toFixed(2) + '</p></div>');
+  win.document.write('<h2>Related Transactions</h2><table><tr><th>Time</th><th>Type</th><th>Details</th></tr>');
+  const related = allLogs.filter(l => l.contestantId === id);
+  if (related.length === 0) {
+    win.document.write('<tr><td colspan="3">No transactions</td></tr>');
+  } else {
+    related.forEach(l => {
+      const time = l.time ? new Date(l.time).toLocaleString() : "";
+      const details = l.type === "payment" ? "+" + (l.quantity||1) + " votes · $" + (l.amount||"") : (l.note || l.status || "");
+      win.document.write('<tr><td>' + time + '</td><td>' + (l.type || "") + '</td><td>' + details + '</td></tr>');
+    });
+  }
+  win.document.write('</table><div class="footer">Operated by The Hmong Inc. • $5 per vote goes directly to the contestant. Processing fees are separate.</div>');
+  win.document.write('<script>window.print();<\/script></body></html>');
   win.document.close();
 }
 
