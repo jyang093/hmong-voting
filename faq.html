@@ -3,51 +3,85 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>How Voting Works – People's Choice Voting</title>
+<title>How Voting Works</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f0f0f; color: #f5f5f5; line-height: 1.6; }
-  .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
-  header { text-align: center; margin-bottom: 40px; }
-  header h1 { font-size: 2.2rem; margin-bottom: 8px; }
-  header p { color: #aaa; }
-  .faq-item { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
-  .faq-item h3 { margin-bottom: 8px; font-size: 1.15rem; }
-  .faq-item p { color: #ccc; }
-  a { color: #fff; }
-  footer { text-align: center; margin-top: 40px; color: #666; font-size: 0.9rem; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f0f0f;
+    color: #f5f5f5;
+    line-height: 1.6;
+  }
+  .container { max-width: 800px; margin: 0 auto; padding: 16px; }
+  header { text-align: center; padding: 10px 0 16px; background: #0f0f0f; }
+  .crowns {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .crowns img {
+    height: 302px;
+    width: auto;
+    max-width: 28vw;
+    mix-blend-mode: screen;
+    filter: brightness(1.15);
+  }
+  h1 { font-size: 1.9rem; margin: 6px 0 16px; }
+  .faq { margin-bottom: 22px; }
+  .faq h2 { font-size: 1.15rem; margin-bottom: 6px; color: #fff; }
+  .faq p { color: #ccc; }
+  .back-btn {
+    display: inline-block;
+    margin-top: 32px;
+    background: #222;
+    color: #fff;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid #444;
+    font-weight: 600;
+  }
+  @media (max-width: 700px) {
+    .crowns img { height: 180px; max-width: 30vw; }
+    h1 { font-size: 1.6rem; }
+  }
 </style>
 </head>
 <body>
 <div class="container">
   <header>
+    <div class="crowns">
+      <img src="https://i.imgur.com/yUjgcpx.png" alt="Crown">
+      <img src="https://i.imgur.com/LSr5EU9.png" alt="Crown">
+      <img src="https://i.imgur.com/lFkwZRM.png" alt="Crown">
+    </div>
     <h1>How Voting Works</h1>
-    <p>People's Choice Voting • Presented by The Hmong Inc.</p>
   </header>
-  <div class="faq-item">
-    <h3>How much does a vote cost?</h3>
-    <p>Each vote is $5.00 that goes directly to the contestant. A small processing fee is added at checkout so the contestant receives the full $5. You can buy as many votes as you want.</p>
+
+  <div class="faq">
+    <h2>How does voting work?</h2>
+    <p>Each vote costs $5 that goes directly to the contestant you choose. A small processing fee is added at checkout so the full $5 reaches the contestant. You can buy multiple votes at once.</p>
   </div>
-  <div class="faq-item">
-    <h3>Where does the money go?</h3>
-    <p>100% of the $5 per vote goes to the contestant you selected. The processing fee covers card transaction costs and is not kept by The Hmong Inc.</p>
+
+  <div class="faq">
+    <h2>Where does the money go?</h2>
+    <p>All of the $5 per vote goes to the contestant you voted for. This site is operated by The Hmong Inc.</p>
   </div>
-  <div class="faq-item">
-    <h3>Who runs this voting?</h3>
-    <p>This People's Choice Voting is operated by The Hmong Inc.</p>
+
+  <div class="faq">
+    <h2>Are votes final?</h2>
+    <p>Yes. Once payment is complete, the votes are added to the live ranking immediately and cannot be changed.</p>
   </div>
-  <div class="faq-item">
-    <h3>Can I change or cancel my vote?</h3>
-    <p>Votes are final once payment is completed. If a payment is later disputed or charged back, the corresponding votes are automatically removed.</p>
+
+  <div class="faq">
+    <h2>Can I vote more than once?</h2>
+    <p>Yes. You can purchase as many votes as you want for any contestant.</p>
   </div>
-  <div class="faq-item">
-    <h3>How do I know the ranking is accurate?</h3>
-    <p>Rankings update in real time based on successful payments. All transactions are logged and can be audited.</p>
-  </div>
-  <footer>
-    <p><a href="/">← Back to Voting</a></p>
-    <p style="margin-top:12px;">© The Hmong Inc.</p>
-  </footer>
+
+  <p style="text-align: center;"><a href="/" class="back-btn">← Back to Voting</a></p>
 </div>
 </body>
 </html>
