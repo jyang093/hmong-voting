@@ -7,8 +7,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 async function getVotes(event) {
   connectLambda(event);
   const store = getStore(STORE_NAME);
-  const data = await store.get("votes", { type: "json" });
-  return data || {};
+  return (await store.get("votes", { type: "json" })) || {};
 }
 
 async function saveVotes(event, votes) {
@@ -20,8 +19,7 @@ async function saveVotes(event, votes) {
 async function getLogs(event) {
   connectLambda(event);
   const store = getStore(LOG_STORE);
-  const data = await store.get("logs", { type: "json" });
-  return data || [];
+  return (await store.get("logs", { type: "json" })) || [];
 }
 
 async function addLog(event, entry) {
@@ -81,8 +79,9 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: `Webhook Error: ${err.message}` };
     }
 
+    const session = stripeEvent.data.object;
+
     if (stripeEvent.type === "checkout.session.completed") {
-      const session = stripeEvent.data.object;
       const contestantId = session.metadata?.contestantId;
       const quantity = parseInt(session.metadata?.quantity, 10) || 1;
       if (contestantId) {
@@ -91,6 +90,7 @@ exports.handler = async (event) => {
         await saveVotes(event, votes);
         await addLog(event, {
           type: "payment",
+          status: "succeeded",
           contestantId,
           quantity,
           amount: session.amount_total / 100,
@@ -99,6 +99,18 @@ exports.handler = async (event) => {
         });
       }
     }
+
+    if (stripeEvent.type === "checkout.session.async_payment_failed" || stripeEvent.type === "payment_intent.payment_failed") {
+      await addLog(event, {
+        type: "payment",
+        status: "failed",
+        contestantId: session.metadata?.contestantId || "unknown",
+        amount: session.amount_total ? session.amount_total / 100 : 0,
+        paymentId: session.payment_intent || session.id,
+        email: session.customer_details?.email || ""
+      });
+    }
+
     return { statusCode: 200, body: JSON.stringify({ received: true }) };
   }
 
