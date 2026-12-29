@@ -210,30 +210,25 @@
 </div>
 
 <script>
-  // =============================================
-  // EDIT THIS LIST — add your real contestants
-  // Replace the stripeLink with the actual Stripe Payment Link for each person
-  // =============================================
   const contestants = [
     {
+      id: "spongebob",
       name: "SpongeBob",
-      bio: "Yellow Sponge, fashions traditional crabby patty uniform, and loves jelly fishing on spare time.",
-      photo: "https://i.postimg.cc/G3NjXWV1/522313-spongebob-squarepants-cartoon-family-animation.jpg",
-      stripeLink: "https://buy.stripe.com/test_28E28q5YS6bKexW1eT1B600"   // real Stripe link
+      bio: "Test contestant",
+      photo: "https://i.imgur.com/placeholder.png"
     },
     {
+      id: "patrick",
       name: "Patrick",
-      bio: "Purple Starfish, loves green shorts and watching tv.",
-      photo: "https://i.postimg.cc/BZyCmryV/30f8b5e657b08c497c7d67c797a55b34.jpg",
-      stripeLink: "https://buy.stripe.com/test_00w3cu72Was01La9Lp1B601"
+      bio: "Test contestant",
+      photo: "https://i.imgur.com/placeholder.png"
     },
     {
+      id: "squidward",
       name: "Squidward",
-      bio: "Contestant was submitted anonymously.",
-      photo: "https://i.postimg.cc/qBYG1PSH/826366bb34c8994c6ebda94f585b30dc.png",
-      stripeLink: "https://buy.stripe.com/test_bJe28q0EyfMkahG4r51B602"
+      bio: "Test contestant",
+      photo: "https://i.imgur.com/placeholder.png"
     }
-    // Add more contestants by copying the block above
   ];
 
   const grid = document.getElementById("contestants");
@@ -246,37 +241,55 @@
       <div class="card-body">
         <h3>${c.name}</h3>
         <p class="bio">${c.bio}</p>
-        <a class="vote-btn" href="${c.stripeLink}" target="_blank" rel="noopener">
-          Vote for ${c.name}<br><small style="font-weight:400; opacity:0.9;">$5 each • choose quantity</small>
-        </a>
+        <div style="margin: 12px 0;">
+          <label>Votes: </label>
+          <input type="number" id="qty-${c.id}" value="1" min="1" style="width: 60px; padding: 4px;">
+        </div>
+        <button class="vote-btn" onclick="startCheckout('${c.id}')">
+          Vote for ${c.name}
+        </button>
       </div>
     `;
     grid.appendChild(card);
   });
 
-</script>
+  async function startCheckout(contestantId) {
+    const qtyInput = document.getElementById(`qty-${contestantId}`);
+    const quantity = parseInt(qtyInput.value, 10) || 1;
 
- <script>
+    try {
+      const res = await fetch("/.netlify/functions/votes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contestantId, quantity })
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert("Error creating checkout: " + (data.error || "Unknown"));
+      }
+    } catch (err) {
+      alert("Failed to start checkout");
+    }
+  }
+
+  // Live ranking (unchanged)
   async function loadRanking() {
     try {
       const res = await fetch("/.netlify/functions/votes");
-      const data = await res.json();
+      const votes = await res.json();
       const list = document.getElementById("ranking-list");
-      const contestantMap = {
-        spongebob: "SpongeBob",
-        patrick: "Patrick",
-        squidward: "Squidward"
-      };
-      const sorted = Object.keys(contestantMap)
-        .map(id => ({ name: contestantMap[id], count: data[id] || 0 }))
-        .sort((a, b) => b.count - a.count);
-      list.innerHTML = sorted.map((item, i) =>
-        `<div class="rank-item"><span>${i + 1}. ${item.name}</span><span>${item.count} votes</span></div>`
-      ).join("");
-    } catch (e) {
-      document.getElementById("ranking-list").innerHTML =
-        "<p style='text-align:center;color:#888;'>Ranking will update when votes come in</p>";
-    }
+      if (!list) return;
+      list.innerHTML = "";
+      const sorted = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+      sorted.forEach(([id, count]) => {
+        const name = contestants.find(c => c.id === id)?.name || id;
+        const li = document.createElement("li");
+        li.textContent = `${name}: ${count} vote${count !== 1 ? "s" : ""}`;
+        list.appendChild(li);
+      });
+    } catch (e) {}
   }
   loadRanking();
   setInterval(loadRanking, 10000);
