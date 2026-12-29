@@ -149,7 +149,7 @@
     </div>
 
     <div id="tab-settings" class="hidden">
-      <button onclick="toggleVoting()" style="padding:10px 20px; background:#333; color:#fff; border:none; border-radius:6px;">Close / Open Voting</button>
+      <button onclick="toggleVoting()" id="toggle-btn" style="padding:10px 20px; background:#333; color:#fff; border:none; border-radius:6px;">Close Voting</button>
     </div>
   </div>
 </div>
@@ -169,16 +169,16 @@ const contestants = [
 
 function getAdminHeaders() {
   return {
-    "x-admin-user": localStorage.getItem("adminUser"),
-    "x-admin-password": localStorage.getItem("adminPassword"),
-    "x-admin-pin": localStorage.getItem("adminPin")
+    "x-admin-user": localStorage.getItem("adminUser") || "",
+    "x-admin-password": localStorage.getItem("adminPassword") || "",
+    "x-admin-pin": localStorage.getItem("adminPin") || ""
   };
 }
 
 function login() {
-  const username = document.getElementById("username").value;
+  const username = document.getElementById("username").value.trim();
   const password = document.getElementById("password").value;
-  const pin = document.getElementById("pin").value;
+  const pin = document.getElementById("pin").value.trim();
 
   fetch("/.netlify/functions/votes", {
     method: "GET",
@@ -194,7 +194,7 @@ function login() {
       localStorage.setItem("adminPin", pin);
       document.getElementById("login").classList.add("hidden");
       document.getElementById("admin").classList.remove("hidden");
-      loadTotals();
+      loadData();
     } else {
       document.getElementById("login-error").style.display = "block";
       document.getElementById("login-error").textContent = data.error || "Login failed";
@@ -208,19 +208,22 @@ function login() {
 function showTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
   event.target.classList.add("active");
-  document.getElementById("tab-totals").classList.add("hidden");
-  document.getElementById("tab-disputes").classList.add("hidden");
-  document.getElementById("tab-logs").classList.add("hidden");
-  document.getElementById("tab-settings").classList.add("hidden");
+  ["totals", "disputes", "logs", "settings"].forEach(id => {
+    document.getElementById("tab-" + id).classList.add("hidden");
+  });
   document.getElementById("tab-" + name).classList.remove("hidden");
 }
 
-async function loadTotals() {
-  const res = await fetch("/.netlify/functions/votes", {
-    headers: getAdminHeaders()
-  });
+async function loadData() {
+  const res = await fetch("/.netlify/functions/votes", { headers: getAdminHeaders() });
   const data = await res.json();
   const votes = data.votes || {};
+  const settings = data.settings || { votingOpen: true };
+
+  document.getElementById("stat-status").textContent = settings.votingOpen ? "Open" : "Closed";
+  const btn = document.getElementById("toggle-btn");
+  if (btn) btn.textContent = settings.votingOpen ? "Close Voting" : "Open Voting";
+
   const tbody = document.getElementById("totals-body");
   tbody.innerHTML = "";
   contestants.forEach(c => {
@@ -242,31 +245,31 @@ async function setTotal(id) {
   const val = parseInt(document.getElementById("input-" + id).value) || 0;
   await fetch("/.netlify/functions/votes", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAdminHeaders()
-    },
+    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
     body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: val })
   });
-  loadTotals();
+  loadData();
 }
 
 async function toggleVoting() {
+  const res = await fetch("/.netlify/functions/votes", { headers: getAdminHeaders() });
+  const data = await res.json();
+  const currentlyOpen = data.settings?.votingOpen !== false;
+
   await fetch("/.netlify/functions/votes", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAdminHeaders()
-    },
-    body: JSON.stringify({ action: "setVoting", open: false })
+    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
+    body: JSON.stringify({ action: "setVoting", open: !currentlyOpen })
   });
-  alert("Voting status updated");
+
+  loadData();
+  alert(currentlyOpen ? "Voting is now CLOSED" : "Voting is now OPEN");
 }
 
 if (localStorage.getItem("adminPassword")) {
   document.getElementById("login").classList.add("hidden");
   document.getElementById("admin").classList.remove("hidden");
-  loadTotals();
+  loadData();
 }
 </script>
 </body>
