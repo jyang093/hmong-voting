@@ -20,16 +20,6 @@ function calculateGross(netAmount) {
 }
 
 exports.handler = async (event) => {
-  // One-time clear endpoint — remove this block after using it
-  if (event.httpMethod === "DELETE") {
-    connectLambda(event);
-    const store = getStore(STORE_NAME);
-    await store.delete("votes");
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ message: "Votes cleared" })
-    };
-  }
 
   if (event.httpMethod === "GET") {
     const votes = await getVotes(event);
