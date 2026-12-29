@@ -21,21 +21,14 @@
   .crowns {
     display: flex;
     justify-content: center;
-    align-items: flex-end;
-    gap: 40px;
-    margin-bottom: 8px;
+    align-items: center;
+    gap: 60px;
+    margin-bottom: 10px;
   }
-  .crown-item { text-align: center; }
-  .crown-item img {
-    height: 140px;
+  .crowns img {
+    height: 220px;
     width: auto;
     mix-blend-mode: screen;
-  }
-  .crown-item span {
-    display: block;
-    font-size: 0.75rem;
-    color: #aaa;
-    margin-top: 4px;
   }
   header h1 { font-size: 2.3rem; margin: 10px 0 4px; }
   header p { color: #aaa; }
@@ -71,7 +64,6 @@
     padding: 8px 4px;
     border-bottom: 1px solid #222;
   }
-  .lb-item:last-child { border-bottom: none; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -92,7 +84,8 @@
     background: #222;
   }
   .card-body { padding: 16px; }
-  .card h3 { font-size: 1.15rem; margin-bottom: 12px; }
+  .card h3 { font-size: 1.15rem; margin-bottom: 4px; }
+  .card .bio { color: #aaa; font-size: 0.9rem; margin-bottom: 12px; }
   .vote-btn {
     display: block;
     width: 100%;
@@ -131,18 +124,9 @@
 <div class="container">
   <header>
     <div class="crowns">
-      <div class="crown-item">
-        <img src="https://i.imgur.com/yUjgcpx.png" alt="Miss Hmong Universe">
-        <span>Miss Hmong Universe</span>
-      </div>
-      <div class="crown-item">
-        <img src="https://i.imgur.com/LSr5EU9.png" alt="Teen">
-        <span>Miss Hmong Universe Teen</span>
-      </div>
-      <div class="crown-item">
-        <img src="https://i.imgur.com/lFkwZRM.png" alt="Mrs">
-        <span>Mrs. Hmong USA</span>
-      </div>
+      <img src="https://i.imgur.com/yUjgcpx.png" alt="Crown">
+      <img src="https://i.imgur.com/LSr5EU9.png" alt="Crown">
+      <img src="https://i.imgur.com/lFkwZRM.png" alt="Crown">
     </div>
     <h1>People's Choice Voting</h1>
     <p>Presented by The Hmong Inc.</p>
@@ -185,17 +169,17 @@
 
 <script>
 const contestants = [
-  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "#3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
-  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "#2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
-  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "#1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg" },
+  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg" },
+  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
+  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
 
-  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "#3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/XMaKIGo.jpg" },
-  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "#2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
-  { id: "jenna-moua", name: "Jenna Moua", number: "#1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg" },
+  { id: "jenna-moua", name: "Jenna Moua", number: "1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg" },
+  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
+  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/XMaKIGo.jpg" },
 
-  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "#3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" },
-  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "#2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg" },
-  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "#1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" }
+  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" },
+  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg" },
+  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" }
 ];
 
 let currentQty = 1;
@@ -215,7 +199,8 @@ function renderCards() {
       card.innerHTML = `
         <img src="${c.photo}" alt="${c.name}">
         <div class="card-body">
-          <h3>${c.name} ${c.number}</h3>
+          <h3>${c.name}</h3>
+          <p class="bio">Contestant #${c.number}</p>
           <button class="vote-btn" onclick="openCheckout('${c.id}', '${c.name}')">Vote for ${c.name}</button>
         </div>
       `;
@@ -238,7 +223,7 @@ async function loadLeaderboard() {
         .sort((a, b) => b.votes - a.votes);
       html += `<div class="lb-division">${div}</div>`;
       list.forEach((c, i) => {
-        html += `<div class="lb-item"><span>${i + 1}. ${c.name} ${c.number}</span><strong>${c.votes} votes</strong></div>`;
+        html += `<div class="lb-item"><span>${i + 1}. ${c.name}</span><strong>${c.votes} votes</strong></div>`;
       });
     });
     document.getElementById("lb-list").innerHTML = html;
