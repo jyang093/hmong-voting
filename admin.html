@@ -12,7 +12,7 @@
     color: #f5f5f5;
     padding: 20px;
   }
-  .container { max-width: 1000px; margin: 0 auto; }
+  .container { max-width: 1100px; margin: 0 auto; }
   h1 { margin-bottom: 20px; font-size: 1.8rem; }
   .stats {
     display: grid;
@@ -44,15 +44,16 @@
     background: #1a1a1a;
     border-radius: 10px;
     overflow: hidden;
+    font-size: 0.9rem;
   }
   th, td {
-    padding: 12px 14px;
+    padding: 10px 12px;
     text-align: left;
     border-bottom: 1px solid #2a2a2a;
   }
   th { background: #222; font-weight: 600; }
-  .votes-col { width: 100px; text-align: center; }
-  .action-col { width: 180px; }
+  .votes-col { width: 90px; text-align: center; }
+  .action-col { width: 160px; }
   input[type="number"] {
     width: 70px;
     padding: 6px 8px;
@@ -65,7 +66,7 @@
     background: #0074d4;
     color: #fff;
     border: none;
-    padding: 8px 16px;
+    padding: 8px 14px;
     border-radius: 6px;
     cursor: pointer;
     width: 100%;
@@ -97,6 +98,8 @@
     margin-top: 8px;
     cursor: pointer;
   }
+  .logs-table { margin-top: 10px; }
+  .log-type { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -145,7 +148,17 @@
     </div>
 
     <div id="tab-logs" class="hidden">
-      <p>Full payment logs will appear here.</p>
+      <table class="logs-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Type</th>
+            <th>Contestant</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="logs-body"></tbody>
+      </table>
     </div>
 
     <div id="tab-settings" class="hidden">
@@ -214,15 +227,52 @@ function showTab(name) {
   document.getElementById("tab-" + name).classList.remove("hidden");
 }
 
+function renderLogs(logs) {
+  const tbody = document.getElementById("logs-body");
+  tbody.innerHTML = "";
+  if (!logs || logs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888;">No logs yet</td></tr>`;
+    return;
+  }
+  logs.forEach(log => {
+    const time = log.time ? new Date(log.time).toLocaleString() : "";
+    const contestant = log.contestantId || "-";
+    let details = log.note || "";
+    if (log.type === "payment") details = `+${log.quantity || 1} votes · $${log.amount || ""} · ${log.email || ""}`;
+    if (log.type === "manual") details = `Set to ${log.newTotal} (was ${log.oldTotal}) ${log.note || ""}`;
+    if (log.type === "dispute") details = log.note || log.status || "";
+    tbody.innerHTML += `
+      <tr>
+        <td>${time}</td>
+        <td class="log-type">${log.type || ""}</td>
+        <td>${contestant}</td>
+        <td>${details}</td>
+      </tr>
+    `;
+  });
+}
+
 async function loadData() {
   const res = await fetch("/.netlify/functions/votes", { headers: getAdminHeaders() });
   const data = await res.json();
   const votes = data.votes || {};
   const settings = data.settings || { votingOpen: true };
+  const logs = data.logs || [];
 
   document.getElementById("stat-status").textContent = settings.votingOpen ? "Open" : "Closed";
   const btn = document.getElementById("toggle-btn");
   if (btn) btn.textContent = settings.votingOpen ? "Close Voting" : "Open Voting";
+
+  // Count basic stats from logs
+  let success = 0, failed = 0, disputes = 0;
+  logs.forEach(l => {
+    if (l.type === "payment" && l.status === "succeeded") success++;
+    if (l.type === "payment" && l.status === "failed") failed++;
+    if (l.type === "dispute") disputes++;
+  });
+  document.getElementById("stat-success").textContent = success;
+  document.getElementById("stat-failed").textContent = failed;
+  document.getElementById("stat-disputes").textContent = disputes;
 
   const tbody = document.getElementById("totals-body");
   tbody.innerHTML = "";
@@ -239,6 +289,8 @@ async function loadData() {
       </tr>
     `;
   });
+
+  renderLogs(logs);
 }
 
 async function setTotal(id) {
