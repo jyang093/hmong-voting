@@ -72,4 +72,148 @@
     border-radius: 10px;
     font-weight: 600;
     border: none;
-    cursor: 
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .vote-btn:hover { background: #eee; }
+  .qty-row { margin: 12px 0; display: flex; align-items: center; gap: 8px; }
+  .qty-row input {
+    width: 70px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #111;
+    color: #fff;
+  }
+  #ranking {
+    background: #1a1a1a;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 40px auto;
+    max-width: 500px;
+  }
+  #ranking h2 { text-align: center; margin-bottom: 12px; }
+  #ranking-list { list-style: none; }
+  #ranking-list li { padding: 8px 0; border-bottom: 1px solid #333; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Hmong New Year Fashion Show</h1>
+    <p>Vote for your favorite contestant • $5 per vote</p>
+  </header>
+
+  <div class="container">
+    <div class="rules">
+      <strong>Voting is open.</strong> Each vote is $5. You can purchase multiple votes. Ranking updates automatically.
+    </div>
+
+    <div id="ranking">
+      <h2>Current Ranking</h2>
+      <ul id="ranking-list"></ul>
+    </div>
+
+    <div id="contestants"></div>
+  </div>
+
+<script>
+  const divisions = [
+    {
+      title: "Miss Hmong Universe",
+      contestants: [
+        { id: "universe1", name: "Contestant 1", bio: "Placeholder bio", photo: "https://picsum.photos/id/64/400/500" },
+        { id: "universe2", name: "Contestant 2", bio: "Placeholder bio", photo: "https://picsum.photos/id/65/400/500" },
+        { id: "universe3", name: "Contestant 3", bio: "Placeholder bio", photo: "https://picsum.photos/id/66/400/500" }
+      ]
+    },
+    {
+      title: "Miss Hmong Universe Teen",
+      contestants: [
+        { id: "teen1", name: "Contestant 1", bio: "Placeholder bio", photo: "https://picsum.photos/id/91/400/500" },
+        { id: "teen2", name: "Contestant 2", bio: "Placeholder bio", photo: "https://picsum.photos/id/101/400/500" },
+        { id: "teen3", name: "Contestant 3", bio: "Placeholder bio", photo: "https://picsum.photos/id/102/400/500" }
+      ]
+    },
+    {
+      title: "Mrs. Hmong USA",
+      contestants: [
+        { id: "mrs1", name: "Contestant 1", bio: "Placeholder bio", photo: "https://picsum.photos/id/201/400/500" },
+        { id: "mrs2", name: "Contestant 2", bio: "Placeholder bio", photo: "https://picsum.photos/id/202/400/500" },
+        { id: "mrs3", name: "Contestant 3", bio: "Placeholder bio", photo: "https://picsum.photos/id/203/400/500" }
+      ]
+    }
+  ];
+
+  const container = document.getElementById("contestants");
+
+  divisions.forEach(div => {
+    const heading = document.createElement("h2");
+    heading.className = "section-title";
+    heading.textContent = div.title;
+    container.appendChild(heading);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    container.appendChild(grid);
+
+    div.contestants.forEach(c => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${c.photo}" alt="${c.name}">
+        <div class="card-body">
+          <h3>${c.name}</h3>
+          <p class="bio">${c.bio}</p>
+          <div class="qty-row">
+            <label>Votes:</label>
+            <input type="number" id="qty-${c.id}" value="1" min="1">
+          </div>
+          <button class="vote-btn" onclick="startCheckout('${c.id}')">Vote for ${c.name}</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  });
+
+  async function startCheckout(contestantId) {
+    const qtyInput = document.getElementById(`qty-${contestantId}`);
+    const quantity = parseInt(qtyInput.value, 10) || 1;
+    try {
+      const res = await fetch("/.netlify/functions/votes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contestantId, quantity })
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+      else alert("Error creating checkout");
+    } catch (err) {
+      alert("Failed to start checkout");
+    }
+  }
+
+  async function loadRanking() {
+    try {
+      const res = await fetch("/.netlify/functions/votes");
+      const votes = await res.json();
+      const list = document.getElementById("ranking-list");
+      if (!list) return;
+      list.innerHTML = "";
+      const sorted = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+      sorted.forEach(([id, count]) => {
+        let name = id;
+        divisions.forEach(d => {
+          const found = d.contestants.find(c => c.id === id);
+          if (found) name = found.name;
+        });
+        const li = document.createElement("li");
+        li.textContent = `${name}: ${count} vote${count !== 1 ? "s" : ""}`;
+        list.appendChild(li);
+      });
+    } catch (e) {}
+  }
+  loadRanking();
+  setInterval(loadRanking, 10000);
+</script>
+</body>
+</html>
