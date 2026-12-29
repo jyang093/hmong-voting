@@ -205,6 +205,7 @@ const contestants = [
 ];
 
 let allLogs = [];
+let moneyOverrides = {};
 let sortKey = "time";
 let sortDir = -1;
 
@@ -262,6 +263,9 @@ function sortLogs(key) {
 }
 
 function getContestantMoney(contestantId) {
+  if (moneyOverrides[contestantId] !== undefined) {
+    return moneyOverrides[contestantId];
+  }
   let money = 0;
   allLogs.forEach(log => {
     if (log.contestantId === contestantId) {
@@ -278,15 +282,10 @@ function getContestantMoney(contestantId) {
 
 function getTotalMoney() {
   let money = 0;
-  allLogs.forEach(log => {
-    if (log.type === "payment" && log.status === "succeeded") {
-      money += (log.quantity || 1) * 5;
-    }
-    if (log.type === "dispute" && (log.status === "auto-reduced" || log.status === "created")) {
-      money -= (log.quantity || 1) * 5;
-    }
+  contestants.forEach(c => {
+    money += getContestantMoney(c.id);
   });
-  return Math.max(0, money);
+  return money;
 }
 
 function renderLogs() {
@@ -313,7 +312,7 @@ function renderLogs() {
     const contestant = log.contestantId || "-";
     let details = log.note || "";
     if (log.type === "payment") details = "+" + (log.quantity || 1) + " votes · $" + (log.amount || "") + " · " + (log.email || "");
-    if (log.type === "manual") details = "Set to " + log.newTotal + " (was " + log.oldTotal + ") " + (log.note || "");
+    if (log.type === "manual") details = log.note || "";
     if (log.type === "dispute") details = log.note || log.status || "";
     tbody.innerHTML += "<tr><td>" + time + "</td><td class=\"log-type\">" + (log.type || "") + "</td><td>" + contestant + "</td><td>" + details + "</td></tr>";
   });
@@ -402,6 +401,7 @@ async function loadData() {
   const votes = data.votes || {};
   const settings = data.settings || { votingOpen: true };
   allLogs = data.logs || [];
+  moneyOverrides = data.moneyOverrides || {};
 
   document.getElementById("stat-status").textContent = settings.votingOpen ? "Open" : "Closed";
   const btn = document.getElementById("toggle-btn");
@@ -434,6 +434,7 @@ async function loadData() {
         <td class="money-col">$${money.toFixed(2)}</td>
         <td class="action-col">
           Votes: <input type="number" id="votes-${c.id}" value="${v}" min="0">
+          Money: <input type="number" id="money-${c.id}" value="${money.toFixed(2)}" step="0.01" min="0">
           <button class="set" onclick="setTotal('${c.id}')">Set</button>
           <button class="pdf" onclick="generatePDF('${c.id}', '${c.name.replace(/'/g, "\\'")}', ${v}, ${money})">PDF</button>
         </td>
@@ -447,11 +448,20 @@ async function loadData() {
 
 async function setTotal(id) {
   const votesVal = parseInt(document.getElementById("votes-" + id).value) || 0;
+  const moneyVal = parseFloat(document.getElementById("money-" + id).value) || 0;
+
   await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAdminHeaders() },
     body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: votesVal })
   });
+
+  await fetch("/.netlify/functions/votes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
+    body: JSON.stringify({ action: "setMoney", contestantId: id, newMoney: moneyVal })
+  });
+
   loadData();
 }
 
@@ -484,7 +494,7 @@ function exportExcel() {
     csv += '"' + time + '","' + type + '","' + contestant + '","' + details + '","' + qty + '","' + amount + '","' + email + '","' + note + '"\n';
   });
 
-  csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised (after disputes)\n";
+  csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised\n";
   contestants.forEach(c => {
     const v = parseInt(document.getElementById("votes-" + c.id)?.value) || 0;
     const money = getContestantMoney(c.id);
@@ -529,7 +539,7 @@ function generatePDF(id, name, votes, money) {
     <h2>${name}</h2>
     <p><span class="label">Contestant ID:</span> ${id}</p>
     <p><span class="label">Total Votes:</span> ${votes}</p>
-    <p><span class="label">Money Raised (net after disputes):</span> $${money.toFixed(2)}</p>
+    <p><span class="label">Money Raised:</span> $${money.toFixed(2)}</p>
   </div>
 
   <h3>Transaction History</h3>
