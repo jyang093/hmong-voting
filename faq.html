@@ -18,14 +18,14 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 24px;
+    gap: 16px;
     margin-bottom: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   .crowns img {
-    height: 302px;
+    height: 160px;
     width: auto;
-    max-width: 28vw;
+    max-width: 30vw;
     mix-blend-mode: screen;
     filter: brightness(1.15);
   }
@@ -45,8 +45,9 @@
     font-weight: 600;
   }
   @media (max-width: 700px) {
-    .crowns img { height: 180px; max-width: 30vw; }
+    .crowns img { height: 110px; max-width: 28vw; }
     h1 { font-size: 1.6rem; }
+    .crowns { flex-wrap: wrap; }
   }
 </style>
 </head>
