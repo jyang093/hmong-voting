@@ -1,6 +1,7 @@
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { connectLambda, getStore } = require("@netlify/blobs");
 const STORE_NAME = "votes";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 async function getVotes(event) {
   connectLambda(event);
@@ -19,8 +20,32 @@ function calculateGross(netAmount) {
   return Math.round(((netAmount + 0.30) / (1 - 0.029)) * 100) / 100;
 }
 
+function isAdmin(event) {
+  return event.headers["x-admin-password"] === ADMIN_PASSWORD;
+}
+
 exports.handler = async (event) => {
-  // Handle Stripe webhook first
+  // Admin routes
+  if (event.headers["x-admin-password"]) {
+    if (!isAdmin(event)) return { statusCode: 401, body: "Unauthorized" };
+
+    if (event.httpMethod === "GET") {
+      const votes = await getVotes(event);
+      return { statusCode: 200, body: JSON.stringify(votes) };
+    }
+
+    if (event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      if (body.admin && body.contestantId && body.delta) {
+        const votes = await getVotes(event);
+        votes[body.contestantId] = Math.max(0, (votes[body.contestantId] || 0) + body.delta);
+        await saveVotes(event, votes);
+        return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+      }
+    }
+  }
+
+  // Stripe webhook
   if (event.headers["stripe-signature"]) {
     let stripeEvent;
     try {
@@ -37,14 +62,12 @@ exports.handler = async (event) => {
       const session = stripeEvent.data.object;
       const contestantId = session.metadata?.contestantId;
       const quantity = parseInt(session.metadata?.quantity, 10) || 1;
-
       if (contestantId) {
         const votes = await getVotes(event);
         votes[contestantId] = (votes[contestantId] || 0) + quantity;
         await saveVotes(event, votes);
       }
     }
-
     return { statusCode: 200, body: JSON.stringify({ received: true }) };
   }
 
@@ -60,7 +83,6 @@ exports.handler = async (event) => {
   if (event.httpMethod === "POST") {
     const body = JSON.parse(event.body || "{}");
     const { contestantId, quantity } = body;
-
     if (!contestantId || !quantity || quantity < 1) {
       return { statusCode: 400, body: JSON.stringify({ error: "Invalid request" }) };
     }
@@ -81,10 +103,7 @@ exports.handler = async (event) => {
       mode: "payment",
       success_url: `${process.env.URL || "https://sweet-gelato-c7c689.netlify.app"}/?success=true`,
       cancel_url: `${process.env.URL || "https://sweet-gelato-c7c689.netlify.app"}/?canceled=true`,
-      metadata: {
-        contestantId,
-        quantity: quantity.toString()
-      }
+      metadata: { contestantId, quantity: quantity.toString() }
     });
 
     return {
