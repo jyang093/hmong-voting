@@ -10,27 +10,47 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: #0f0f0f;
     color: #f5f5f5;
-    padding: 20px;
+    padding: 16px;
   }
-  .container { max-width: 1200px; margin: 0 auto; }
-  h1 { margin-bottom: 20px; font-size: 1.8rem; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 1.6rem; }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+  .btn {
+    background: #222;
+    color: #fff;
+    border: 1px solid #444;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn:hover { background: #333; }
+  .btn.danger { background: #5a1a1a; border-color: #833; }
+  .btn.danger:hover { background: #722; }
+  .last-updated { color: #888; font-size: 0.85rem; }
   .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-    margin-bottom: 24px;
+    gap: 10px;
+    margin-bottom: 20px;
   }
   .stat {
     background: #1a1a1a;
-    padding: 16px;
+    padding: 14px;
     border-radius: 10px;
     text-align: center;
   }
   .stat .num { font-size: 1.5rem; font-weight: 700; }
   .stat .label { color: #aaa; font-size: 0.85rem; margin-top: 4px; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
   .tab {
-    padding: 8px 16px;
+    padding: 8px 14px;
     background: #222;
     border: none;
     color: #fff;
@@ -38,176 +58,147 @@
     cursor: pointer;
   }
   .tab.active { background: #0074d4; }
+  .division {
+    margin-bottom: 24px;
+  }
+  .division h2 {
+    font-size: 1.15rem;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #333;
+  }
   table {
     width: 100%;
     border-collapse: collapse;
     background: #1a1a1a;
     border-radius: 10px;
     overflow: hidden;
-    font-size: 0.88rem;
+    margin-bottom: 8px;
   }
   th, td {
     padding: 10px 12px;
     text-align: left;
     border-bottom: 1px solid #2a2a2a;
   }
-  th { background: #222; font-weight: 600; cursor: pointer; user-select: none; }
-  th:hover { background: #2a2a2a; }
-  .votes-col, .money-col { width: 90px; text-align: center; }
-  .action-col { width: 280px; }
+  th { background: #222; font-weight: 600; }
+  .votes-col, .money-col { text-align: center; width: 100px; }
+  .action-col { width: 200px; }
   input[type="number"] {
-    width: 60px;
-    padding: 5px 6px;
+    width: 70px;
+    padding: 6px;
     background: #111;
-    border: 1px solid #444;
     color: #fff;
+    border: 1px solid #444;
     border-radius: 4px;
   }
-  button.set, button.export, button.pdf, button.dispute-btn {
+  .set {
     background: #0074d4;
     color: #fff;
     border: none;
     padding: 6px 10px;
-    border-radius: 5px;
+    border-radius: 4px;
     cursor: pointer;
-    margin: 2px;
-    font-size: 0.82rem;
+    margin-left: 6px;
   }
-  button.pdf { background: #555; }
-  button.dispute-btn { background: #d44; }
-  button.restore { background: #2a7; }
-  button.clear { background: #a33; }
-  .hidden { display: none; }
-  .login-box {
+  #login {
     max-width: 360px;
     margin: 80px auto;
     background: #1a1a1a;
     padding: 24px;
     border-radius: 12px;
   }
-  .login-box input {
+  #login input {
     width: 100%;
     padding: 10px;
-    margin: 8px 0;
+    margin-bottom: 12px;
     background: #111;
-    border: 1px solid #444;
     color: #fff;
+    border: 1px solid #444;
     border-radius: 6px;
   }
-  .login-box button {
+  #login button {
     width: 100%;
     padding: 10px;
     background: #0074d4;
     color: #fff;
     border: none;
     border-radius: 6px;
-    margin-top: 8px;
+    font-weight: 600;
     cursor: pointer;
   }
-  .export-bar { margin: 12px 0; }
-  .log-type { font-weight: 600; }
-  .dispute-row { background: #2a1a1a; }
-  .division-header {
-    background: #222;
-    font-weight: 600;
-    padding: 10px 12px;
-    margin-top: 16px;
-    border-radius: 6px 6px 0 0;
-  }
+  .hidden { display: none; }
+  .log-table { font-size: 0.9rem; }
+  .log-table td { padding: 8px 10px; }
 </style>
 </head>
 <body>
-<div class="container">
-  <div id="login" class="login-box">
-    <h2>Admin Login</h2>
-    <input id="username" placeholder="Username" type="text">
-    <input id="password" placeholder="Password" type="password">
-    <input id="pin" placeholder="8-digit PIN" type="password">
-    <button onclick="login()">Login</button>
-    <p id="login-error" style="color:#f66; margin-top:10px; display:none;"></p>
-  </div>
+<div id="login">
+  <h2 style="margin-bottom:16px;">Admin Login</h2>
+  <input type="text" id="username" placeholder="Username" autocomplete="username">
+  <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+  <input type="password" id="pin" placeholder="PIN" autocomplete="off">
+  <button onclick="login()">Login</button>
+  <p id="login-error" style="color:#f66; margin-top:10px; display:none;">Wrong login</p>
+</div>
 
-  <div id="admin" class="hidden">
-    <h1>People's Choice Voting – Admin</h1>
+<div id="admin" class="hidden">
+  <div class="container">
+    <div class="header">
+      <h1>Admin</h1>
+      <div class="header-right">
+        <span class="last-updated" id="last-updated"></span>
+        <button class="btn" onclick="loadData()">Refresh</button>
+        <button class="btn danger" onclick="logout()">Logout</button>
+      </div>
+    </div>
 
     <div class="stats">
-      <div class="stat"><div class="num" id="stat-success">0</div><div class="label">Successful</div></div>
-      <div class="stat"><div class="num" id="stat-failed">0</div><div class="label">Failed</div></div>
-      <div class="stat"><div class="num" id="stat-disputes">0</div><div class="label">Disputes</div></div>
-      <div class="stat"><div class="num" id="stat-money">$0</div><div class="label">Total Raised</div></div>
-      <div class="stat"><div class="num" id="stat-status">Open</div><div class="label">Voting</div></div>
+      <div class="stat"><div class="num" id="stat-votes">0</div><div class="label">Total Votes</div></div>
+      <div class="stat"><div class="num" id="stat-money">$0</div><div class="label">Money Raised</div></div>
+      <div class="stat"><div class="num" id="stat-status">—</div><div class="label">Voting Status</div></div>
     </div>
 
     <div class="tabs">
       <button class="tab active" onclick="showTab('totals')">Vote Totals</button>
-      <button class="tab" onclick="showTab('disputes')">Disputes</button>
-      <button class="tab" onclick="showTab('logs')">Full Logs</button>
-      <button class="tab" onclick="showTab('settings')">Settings</button>
+      <button class="tab" onclick="showTab('logs')">Logs</button>
     </div>
 
     <div id="tab-totals">
-      <div class="export-bar">
-        <button class="export" onclick="exportExcel()">Export All to Excel (CSV)</button>
+      <div class="division">
+        <h2>Miss Hmong Universe</h2>
+        <table id="table-mhu"></table>
       </div>
-      <div id="totals-container"></div>
-    </div>
-
-    <div id="tab-disputes" class="hidden">
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Contestant</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="disputes-body"></tbody>
-      </table>
+      <div class="division">
+        <h2>Miss Hmong Universe Teen</h2>
+        <table id="table-teen"></table>
+      </div>
+      <div class="division">
+        <h2>Mrs. Hmong USA</h2>
+        <table id="table-usa"></table>
+      </div>
     </div>
 
     <div id="tab-logs" class="hidden">
-      <div class="export-bar">
-        <button class="export" onclick="exportExcel()">Export Logs to Excel (CSV)</button>
-        <button class="clear" onclick="clearLogs()">Clear All Logs</button>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th onclick="sortLogs('time')">Time</th>
-            <th onclick="sortLogs('type')">Type</th>
-            <th onclick="sortLogs('contestantId')">Contestant</th>
-            <th>Details</th>
-          </tr>
-        </thead>
+      <table class="log-table">
+        <thead><tr><th>Time</th><th>Type</th><th>Details</th></tr></thead>
         <tbody id="logs-body"></tbody>
       </table>
-    </div>
-
-    <div id="tab-settings" class="hidden">
-      <button onclick="toggleVoting()" id="toggle-btn" style="padding:10px 20px; background:#333; color:#fff; border:none; border-radius:6px;">Close Voting</button>
     </div>
   </div>
 </div>
 
 <script>
 const contestants = [
-  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "1", division: "Miss Hmong Universe" },
-  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "2", division: "Miss Hmong Universe" },
-  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "3", division: "Miss Hmong Universe" },
-  { id: "jenna-moua", name: "Jenna Moua", number: "1", division: "Miss Hmong Universe Teen" },
-  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "2", division: "Miss Hmong Universe Teen" },
-  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "3", division: "Miss Hmong Universe Teen" },
-  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "1", division: "Mrs. Hmong USA" },
-  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "2", division: "Mrs. Hmong USA" },
-  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "3", division: "Mrs. Hmong USA" }
+  { id: "caslubnis-vang", name: "Caslubnis Vang", division: "mhu", number: 1 },
+  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", division: "mhu", number: 2 },
+  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", division: "mhu", number: 3 },
+  { id: "jenna-moua", name: "Jenna Moua", division: "teen", number: 1 },
+  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", division: "teen", number: 2 },
+  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", division: "teen", number: 3 },
+  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", division: "usa", number: 1 },
+  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", division: "usa", number: 2 },
+  { id: "anna-ying-lee", name: "Anna Ying Lee", division: "usa", number: 3 }
 ];
-
-let allLogs = [];
-let moneyOverrides = {};
-let sortKey = "time";
-let sortDir = -1;
 
 function getAdminHeaders() {
   return {
@@ -218,354 +209,99 @@ function getAdminHeaders() {
 }
 
 function login() {
-  const username = document.getElementById("username").value.trim();
-  const password = document.getElementById("password").value;
-  const pin = document.getElementById("pin").value.trim();
+  const user = document.getElementById("username").value.trim();
+  const pass = document.getElementById("password").value;
+  const pin = document.getElementById("pin").value;
+  localStorage.setItem("adminUser", user);
+  localStorage.setItem("adminPassword", pass);
+  localStorage.setItem("adminPin", pin);
+  loadData();
+}
 
-  fetch("/.netlify/functions/votes", {
-    method: "GET",
-    headers: {
-      "x-admin-user": username,
-      "x-admin-password": password,
-      "x-admin-pin": pin
-    }
-  }).then(r => r.json()).then(data => {
-    if (data.votes) {
-      localStorage.setItem("adminUser", username);
-      localStorage.setItem("adminPassword", password);
-      localStorage.setItem("adminPin", pin);
-      document.getElementById("login").classList.add("hidden");
-      document.getElementById("admin").classList.remove("hidden");
-      loadData();
-    } else {
-      document.getElementById("login-error").style.display = "block";
-      document.getElementById("login-error").textContent = data.error || "Login failed";
-    }
-  }).catch(() => {
-    document.getElementById("login-error").style.display = "block";
-    document.getElementById("login-error").textContent = "Login failed";
-  });
+function logout() {
+  localStorage.removeItem("adminUser");
+  localStorage.removeItem("adminPassword");
+  localStorage.removeItem("adminPin");
+  document.getElementById("admin").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
 }
 
 function showTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  event.target.classList.add("active");
-  ["totals", "disputes", "logs", "settings"].forEach(id => {
-    document.getElementById("tab-" + id).classList.add("hidden");
-  });
+  document.querySelectorAll("[id^='tab-']").forEach(t => t.classList.add("hidden"));
+  document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add("active");
   document.getElementById("tab-" + name).classList.remove("hidden");
 }
 
-function sortLogs(key) {
-  if (sortKey === key) sortDir *= -1;
-  else { sortKey = key; sortDir = -1; }
-  renderLogs();
-}
-
-function getContestantMoney(contestantId) {
-  if (moneyOverrides[contestantId] !== undefined) {
-    return moneyOverrides[contestantId];
-  }
-  let money = 0;
-  allLogs.forEach(log => {
-    if (log.contestantId === contestantId) {
-      if (log.type === "payment" && log.status === "succeeded") {
-        money += (log.quantity || 1) * 5;
-      }
-      if (log.type === "dispute" && (log.status === "auto-reduced" || log.status === "created")) {
-        money -= (log.quantity || 1) * 5;
-      }
-    }
-  });
-  return Math.max(0, money);
-}
-
-function getTotalMoney() {
-  let money = 0;
-  contestants.forEach(c => {
-    money += getContestantMoney(c.id);
-  });
-  return money;
-}
-
-function renderLogs() {
-  const sorted = [...allLogs].sort((a, b) => {
-    let va = a[sortKey] || "";
-    let vb = b[sortKey] || "";
-    if (sortKey === "time") {
-      va = new Date(va).getTime() || 0;
-      vb = new Date(vb).getTime() || 0;
-    }
-    if (va < vb) return -1 * sortDir;
-    if (va > vb) return 1 * sortDir;
-    return 0;
-  });
-
-  const tbody = document.getElementById("logs-body");
-  tbody.innerHTML = "";
-  if (sorted.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">No logs yet</td></tr>';
-    return;
-  }
-  sorted.forEach(log => {
-    const time = log.time ? new Date(log.time).toLocaleString() : "";
-    const contestant = log.contestantId || "-";
-    let details = log.note || "";
-    if (log.type === "payment") details = "+" + (log.quantity || 1) + " votes · $" + (log.amount || "") + " · " + (log.email || "");
-    if (log.type === "manual") details = log.note || "";
-    if (log.type === "dispute") details = log.note || log.status || "";
-    tbody.innerHTML += "<tr><td>" + time + "</td><td class=\"log-type\">" + (log.type || "") + "</td><td>" + contestant + "</td><td>" + details + "</td></tr>";
-  });
-}
-
-function renderDisputes() {
-  const disputes = allLogs.filter(l => l.type === "dispute");
-  const tbody = document.getElementById("disputes-body");
-  tbody.innerHTML = "";
-  if (disputes.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">No disputes</td></tr>';
-    return;
-  }
-  disputes.forEach(d => {
-    const time = d.time ? new Date(d.time).toLocaleString() : "";
-    const contestant = d.contestantId || "unknown";
-    const amount = d.amount ? "$" + d.amount : "-";
-    const status = d.status || "open";
-    const qty = d.quantity || 1;
-    tbody.innerHTML += '<tr class="dispute-row"><td>' + time + '</td><td>' + contestant + '</td><td>' + amount + '</td><td>' + status + '</td><td><button class="dispute-btn" onclick="submitEvidence(\'' + (d.paymentId || "") + '\', \'' + contestant + '\', ' + qty + ')">Submit Evidence</button> <button class="restore" onclick="restoreVotes(\'' + contestant + '\', ' + qty + ')">Restore Votes</button></td></tr>';
-  });
-}
-
-async function submitEvidence(disputeId, contestantId, quantity) {
-  if (!disputeId) {
-    alert("No dispute ID found");
-    return;
-  }
-  const evidenceText = "Votes delivered instantly to the live public ranking. Terms and fee breakdown were displayed before payment. Each $5 vote goes directly to the contestant. This is a digital good with no physical delivery.";
-  const res = await fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({
-      action: "submitEvidence",
-      disputeId,
-      contestantId,
-      quantity,
-      evidenceText
-    })
-  });
-  const data = await res.json();
-  if (data.ok) {
-    alert("Evidence submitted to Stripe");
-    loadData();
-  } else {
-    alert("Error: " + (data.error || "Failed"));
-  }
-}
-
-async function restoreVotes(contestantId, quantity) {
-  if (!confirm("Restore " + quantity + " votes to " + contestantId + "?")) return;
-  await fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({
-      action: "restoreVotes",
-      contestantId,
-      quantity
-    })
-  });
-  alert("Votes restored");
-  loadData();
-}
-
-async function clearLogs() {
-  if (!confirm("Are you sure you want to clear ALL logs? This cannot be undone.")) return;
-  if (!confirm("This will permanently delete the log history. Continue?")) return;
-
-  const res = await fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({ action: "clearLogs" })
-  });
-  const data = await res.json();
-  if (data.ok) {
-    alert("Logs cleared");
-    loadData();
-  } else {
-    alert("Error: " + (data.error || "Failed to clear logs"));
-  }
+function renderTable(id, list, votes) {
+  const table = document.getElementById(id);
+  table.innerHTML = `
+    <thead><tr><th>Contestant</th><th class="votes-col">Votes</th><th class="money-col">Money</th><th class="action-col">Set Total</th></tr></thead>
+    <tbody>
+      ${list.map(c => {
+        const v = votes[c.id] || 0;
+        const money = (v * 5).toFixed(2);
+        return `<tr>
+          <td>#${c.number} ${c.name}</td>
+          <td class="votes-col">${v}</td>
+          <td class="money-col">$${money}</td>
+          <td class="action-col">
+            <input type="number" id="input-${c.id}" value="${v}" min="0">
+            <button class="set" onclick="setTotal('${c.id}')">Set</button>
+          </td>
+        </tr>`;
+      }).join("")}
+    </tbody>`;
 }
 
 async function loadData() {
   const res = await fetch("/.netlify/functions/votes", { headers: getAdminHeaders() });
+  if (!res.ok) {
+    document.getElementById("login-error").style.display = "block";
+    logout();
+    return;
+  }
+  document.getElementById("login-error").style.display = "none";
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("admin").classList.remove("hidden");
+
   const data = await res.json();
   const votes = data.votes || {};
-  const settings = data.settings || { votingOpen: true };
-  allLogs = data.logs || [];
-  moneyOverrides = data.moneyOverrides || {};
+  const open = data.settings?.votingOpen !== false;
 
-  document.getElementById("stat-status").textContent = settings.votingOpen ? "Open" : "Closed";
-  const btn = document.getElementById("toggle-btn");
-  if (btn) btn.textContent = settings.votingOpen ? "Close Voting" : "Open Voting";
+  let totalVotes = 0;
+  Object.values(votes).forEach(v => totalVotes += v || 0);
+  document.getElementById("stat-votes").textContent = totalVotes;
+  document.getElementById("stat-money").textContent = "$" + (totalVotes * 5).toFixed(2);
+  document.getElementById("stat-status").textContent = open ? "OPEN" : "CLOSED";
+  document.getElementById("last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
 
-  let success = 0, failed = 0, disputes = 0;
-  allLogs.forEach(l => {
-    if (l.type === "payment" && l.status === "succeeded") success++;
-    if (l.type === "payment" && l.status === "failed") failed++;
-    if (l.type === "dispute") disputes++;
-  });
-  document.getElementById("stat-success").textContent = success;
-  document.getElementById("stat-failed").textContent = failed;
-  document.getElementById("stat-disputes").textContent = disputes;
-  document.getElementById("stat-money").textContent = "$" + getTotalMoney().toFixed(2);
+  renderTable("table-mhu", contestants.filter(c => c.division === "mhu"), votes);
+  renderTable("table-teen", contestants.filter(c => c.division === "teen"), votes);
+  renderTable("table-usa", contestants.filter(c => c.division === "usa"), votes);
 
-  const container = document.getElementById("totals-container");
-  container.innerHTML = "";
-  const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
-  divisions.forEach(div => {
-    container.innerHTML += `<div class="division-header">${div}</div>`;
-    container.innerHTML += `<table><thead><tr><th>Contestant</th><th class="votes-col">Votes</th><th class="money-col">Money Raised</th><th class="action-col">Actions</th></tr></thead><tbody id="body-${div.replace(/\s+/g, "")}"></tbody></table>`;
-    const tbody = document.getElementById("body-" + div.replace(/\s+/g, ""));
-    contestants.filter(c => c.division === div).forEach(c => {
-      const v = votes[c.id] || 0;
-      const money = getContestantMoney(c.id);
-      tbody.innerHTML += `<tr>
-        <td>${c.name} #${c.number}</td>
-        <td class="votes-col">${v}</td>
-        <td class="money-col">$${money.toFixed(2)}</td>
-        <td class="action-col">
-          Votes: <input type="number" id="votes-${c.id}" value="${v}" min="0">
-          Money: <input type="number" id="money-${c.id}" value="${money.toFixed(2)}" step="0.01" min="0">
-          <button class="set" onclick="setTotal('${c.id}')">Set</button>
-          <button class="pdf" onclick="generatePDF('${c.id}', '${c.name.replace(/'/g, "\\'")}', ${v}, ${money})">PDF</button>
-        </td>
-      </tr>`;
-    });
-  });
-
-  renderLogs();
-  renderDisputes();
+  const logs = data.logs || [];
+  const tbody = document.getElementById("logs-body");
+  tbody.innerHTML = logs.slice(0, 100).map(l => {
+    const time = l.time ? new Date(l.time).toLocaleString() : "";
+    const details = l.type === "payment"
+      ? `+${l.quantity || 1} vote(s) • $${l.amount || ""}`
+      : (l.note || l.status || l.type || "");
+    return `<tr><td>${time}</td><td>${l.type || ""}</td><td>${details}</td></tr>`;
+  }).join("");
 }
 
 async function setTotal(id) {
-  const votesVal = parseInt(document.getElementById("votes-" + id).value) || 0;
-  const moneyVal = parseFloat(document.getElementById("money-" + id).value) || 0;
-
+  const val = parseInt(document.getElementById("input-" + id).value) || 0;
   await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: votesVal })
+    body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: val })
   });
-
-  await fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({ action: "setMoney", contestantId: id, newMoney: moneyVal })
-  });
-
   loadData();
-}
-
-async function toggleVoting() {
-  const res = await fetch("/.netlify/functions/votes", { headers: getAdminHeaders() });
-  const data = await res.json();
-  const currentlyOpen = data.settings?.votingOpen !== false;
-
-  await fetch("/.netlify/functions/votes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({ action: "setVoting", open: !currentlyOpen })
-  });
-
-  loadData();
-  alert(currentlyOpen ? "Voting is now CLOSED" : "Voting is now OPEN");
-}
-
-function exportExcel() {
-  let csv = "Time,Type,Contestant,Details,Quantity,Amount,Email,Note\n";
-  allLogs.forEach(log => {
-    const time = log.time || "";
-    const type = log.type || "";
-    const contestant = log.contestantId || "";
-    const qty = log.quantity || "";
-    const amount = log.amount || "";
-    const email = (log.email || "").replace(/,/g, " ");
-    const note = (log.note || "").replace(/,/g, " ");
-    const details = type === "payment" ? "+" + qty + " votes" : (log.note || "");
-    csv += '"' + time + '","' + type + '","' + contestant + '","' + details + '","' + qty + '","' + amount + '","' + email + '","' + note + '"\n';
-  });
-
-  csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised\n";
-  contestants.forEach(c => {
-    const v = parseInt(document.getElementById("votes-" + c.id)?.value) || 0;
-    const money = getContestantMoney(c.id);
-    csv += '"' + c.name + '",' + v + ',' + money + '\n';
-  });
-
-  const blob = new Blob([csv], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "voting-report-" + new Date().toISOString().slice(0,10) + ".csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function generatePDF(id, name, votes, money) {
-  const related = allLogs.filter(l => l.contestantId === id);
-  const win = window.open("", "_blank");
-  win.document.write(`<!DOCTYPE html>
-<html>
-<head>
-  <title>Contestant Report – ${name}</title>
-  <style>
-    body { font-family: Georgia, serif; max-width: 700px; margin: 40px auto; padding: 30px; color: #222; line-height: 1.5; }
-    h1 { font-size: 26px; margin-bottom: 4px; border-bottom: 2px solid #000; padding-bottom: 8px; }
-    .subtitle { color: #555; font-size: 14px; margin-bottom: 30px; }
-    .box { border: 1px solid #ddd; padding: 20px; margin: 20px 0; border-radius: 4px; background: #fafafa; }
-    .box h2 { margin: 0 0 12px 0; font-size: 20px; }
-    .label { font-weight: bold; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-    th { background: #f0f0f0; }
-    .footer { margin-top: 50px; font-size: 12px; color: #666; text-align: center; border-top: 1px solid #ddd; padding-top: 12px; }
-    @media print { body { margin: 0; padding: 20px; } }
-  </style>
-</head>
-<body>
-  <h1>People's Choice Voting</h1>
-  <div class="subtitle">Contestant Report • Generated ${new Date().toLocaleString()}</div>
-
-  <div class="box">
-    <h2>${name}</h2>
-    <p><span class="label">Contestant ID:</span> ${id}</p>
-    <p><span class="label">Total Votes:</span> ${votes}</p>
-    <p><span class="label">Money Raised:</span> $${money.toFixed(2)}</p>
-  </div>
-
-  <h3>Transaction History</h3>
-  <table>
-    <tr><th>Date</th><th>Type</th><th>Details</th></tr>
-    ${related.length === 0 ? '<tr><td colspan="3">No transactions recorded</td></tr>' : related.map(l => {
-      const time = l.time ? new Date(l.time).toLocaleString() : "";
-      const details = l.type === "payment" 
-        ? "+" + (l.quantity || 1) + " vote(s) • $" + (l.amount || "") 
-        : (l.note || l.status || l.type || "");
-      return `<tr><td>${time}</td><td>${l.type || ""}</td><td>${details}</td></tr>`;
-    }).join("")}
-  </table>
-
-  <div class="footer">
-    Operated by The Hmong Inc. • $5 per vote goes to the contestant. Processing fees are separate and disclosed at checkout.
-  </div>
-  <script>window.print();<\/script>
-</body>
-</html>`);
-  win.document.close();
 }
 
 if (localStorage.getItem("adminPassword")) {
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("admin").classList.remove("hidden");
   loadData();
 }
 </script>
