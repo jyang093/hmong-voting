@@ -1,6 +1,7 @@
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { connectLambda, getStore } = require("@netlify/blobs");
 const STORE_NAME = "votes";
+const LOG_STORE = "payment-log";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 async function getVotes(event) {
@@ -16,6 +17,21 @@ async function saveVotes(event, votes) {
   await store.setJSON("votes", votes);
 }
 
+async function getLogs(event) {
+  connectLambda(event);
+  const store = getStore(LOG_STORE);
+  const data = await store.get("logs", { type: "json" });
+  return data || [];
+}
+
+async function addLog(event, entry) {
+  connectLambda(event);
+  const store = getStore(LOG_STORE);
+  const logs = await getLogs(event);
+  logs.unshift({ ...entry, time: new Date().toISOString() });
+  await store.setJSON("logs", logs);
+}
+
 function calculateGross(netAmount) {
   return Math.round(((netAmount + 0.30) / (1 - 0.029)) * 100) / 100;
 }
@@ -25,27 +41,34 @@ function isAdmin(event) {
 }
 
 exports.handler = async (event) => {
-  // Admin routes
   if (event.headers["x-admin-password"]) {
     if (!isAdmin(event)) return { statusCode: 401, body: "Unauthorized" };
 
     if (event.httpMethod === "GET") {
       const votes = await getVotes(event);
-      return { statusCode: 200, body: JSON.stringify(votes) };
+      const logs = await getLogs(event);
+      return { statusCode: 200, body: JSON.stringify({ votes, logs }) };
     }
 
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
-      if (body.admin && body.contestantId && body.delta) {
+      if (body.admin && body.contestantId !== undefined && body.newTotal !== undefined) {
         const votes = await getVotes(event);
-        votes[body.contestantId] = Math.max(0, (votes[body.contestantId] || 0) + body.delta);
+        const old = votes[body.contestantId] || 0;
+        votes[body.contestantId] = Math.max(0, parseInt(body.newTotal, 10) || 0);
         await saveVotes(event, votes);
+        await addLog(event, {
+          type: "manual",
+          contestantId: body.contestantId,
+          oldTotal: old,
+          newTotal: votes[body.contestantId],
+          note: body.note || ""
+        });
         return { statusCode: 200, body: JSON.stringify({ ok: true }) };
       }
     }
   }
 
-  // Stripe webhook
   if (event.headers["stripe-signature"]) {
     let stripeEvent;
     try {
@@ -66,6 +89,14 @@ exports.handler = async (event) => {
         const votes = await getVotes(event);
         votes[contestantId] = (votes[contestantId] || 0) + quantity;
         await saveVotes(event, votes);
+        await addLog(event, {
+          type: "payment",
+          contestantId,
+          quantity,
+          amount: session.amount_total / 100,
+          paymentId: session.payment_intent,
+          email: session.customer_details?.email || ""
+        });
       }
     }
     return { statusCode: 200, body: JSON.stringify({ received: true }) };
