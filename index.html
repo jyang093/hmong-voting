@@ -99,6 +99,7 @@
     object-fit: cover;
     object-position: center 10%;
     background: #222;
+    cursor: pointer;
   }
   .card-body { padding: 14px; }
   .card h3 { font-size: 1.1rem; margin-bottom: 4px; }
@@ -161,6 +162,17 @@
     max-width: 680px;
     display: none;
   }
+  #photo-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  #photo-modal.open { display: flex; }
 
   @media (max-width: 700px) {
     .container { padding: 10px; }
@@ -172,9 +184,24 @@
     .rules { padding: 12px; font-size: 0.92rem; }
     .leaderboard { padding: 12px; }
     .leaderboard h2 { font-size: 1.15rem; }
-    .card img { height: 280px; }
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+      padding: 0 6px;
+    }
+    .card img {
+      height: 340px;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+    .card { margin-bottom: 4px; }
     .card-body { padding: 12px; }
-    .division { font-size: 1.15rem; margin-top: 28px; }
+    .division {
+      font-size: 1.15rem;
+      margin-top: 32px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
   }
 </style>
 </head>
@@ -209,6 +236,12 @@
   <div id="contestants"></div>
 </div>
 
+<div id="photo-modal">
+  <img id="photo-modal-img" style="max-width:90%; max-height:80vh; border-radius:8px;">
+  <div id="photo-modal-name" style="color:#fff; margin-top:12px; font-size:1.1rem;"></div>
+  <button onclick="closePhoto()" style="margin-top:16px; background:#333; color:#fff; border:none; padding:8px 16px; border-radius:6px;">Close</button>
+</div>
+
 <div id="checkout-modal">
   <div class="modal-content">
     <h3 id="modal-name">Vote</h3>
@@ -232,11 +265,9 @@ const contestants = [
   { id: "caslubnis-vang", name: "Caslubnis Vang", number: "1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg" },
   { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
   { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
-
   { id: "jenna-moua", name: "Jenna Moua", number: "1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
   { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/WZGD59j.jpg" },
   { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg" },
-
   { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg" },
   { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" },
   { id: "anna-ying-lee", name: "Anna Ying Lee", number: "3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" }
@@ -258,7 +289,7 @@ function renderCards() {
       const card = document.createElement("div");
       card.className = "card";
       card.innerHTML = `
-        <img src="${c.photo}" alt="${c.name}">
+        <img src="${c.photo}" alt="${c.name}" onclick="openPhoto('${c.photo}', '${c.name}')">
         <div class="card-body">
           <h3>${c.name}</h3>
           <p class="bio">Contestant #${c.number}</p>
@@ -268,6 +299,16 @@ function renderCards() {
       grid.appendChild(card);
     });
   });
+}
+
+function openPhoto(src, name) {
+  document.getElementById("photo-modal-img").src = src;
+  document.getElementById("photo-modal-name").textContent = name;
+  document.getElementById("photo-modal").classList.add("open");
+}
+
+function closePhoto() {
+  document.getElementById("photo-modal").classList.remove("open");
 }
 
 async function loadLeaderboard() {
@@ -342,7 +383,10 @@ document.getElementById("checkout-modal").addEventListener("click", e => {
   if (e.target.id === "checkout-modal") closeModal();
 });
 
-// Show success banner only once, then clean the URL
+document.getElementById("photo-modal").addEventListener("click", e => {
+  if (e.target.id === "photo-modal") closePhoto();
+});
+
 if (window.location.search.includes("success=true")) {
   document.getElementById("success-banner").style.display = "block";
   history.replaceState(null, "", window.location.pathname);
