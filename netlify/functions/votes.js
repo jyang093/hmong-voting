@@ -1,13 +1,16 @@
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { connectLambda, getStore } = require("@netlify/blobs");
+
 const STORE_NAME = "votes";
 const LOG_STORE = "payment-log";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const ADMIN_PIN = process.env.ADMIN_PIN;
 
 async function getVotes(event) {
   connectLambda(event);
   const store = getStore(STORE_NAME);
-  return (await store.get("votes", { type: "json" })) || {};
+  const data = await store.get("votes", { type: "json" });
+  return data || {};
 }
 
 async function saveVotes(event, votes) {
@@ -19,7 +22,8 @@ async function saveVotes(event, votes) {
 async function getLogs(event) {
   connectLambda(event);
   const store = getStore(LOG_STORE);
-  return (await store.get("logs", { type: "json" })) || [];
+  const data = await store.get("logs", { type: "json" });
+  return data || [];
 }
 
 async function addLog(event, entry) {
@@ -35,17 +39,25 @@ function calculateGross(netAmount) {
 }
 
 function isAdmin(event) {
-  return event.headers["x-admin-password"] === ADMIN_PASSWORD;
+  return event.headers["x-admin-password"] === ADMIN_PASSWORD &&
+         event.headers["x-admin-pin"] === ADMIN_PIN;
 }
 
 exports.handler = async (event) => {
-  if (event.headers["x-admin-password"]) {
-    if (!isAdmin(event)) return { statusCode: 401, body: "Unauthorized" };
+  // Admin routes
+  if (event.headers["x-admin-password"] || event.headers["x-admin-pin"]) {
+    if (!isAdmin(event)) {
+      return { statusCode: 401, body: "Unauthorized" };
+    }
 
     if (event.httpMethod === "GET") {
       const votes = await getVotes(event);
       const logs = await getLogs(event);
-      return { statusCode: 200, body: JSON.stringify({ votes, logs }) };
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ votes, logs })
+      };
     }
 
     if (event.httpMethod === "POST") {
@@ -67,6 +79,7 @@ exports.handler = async (event) => {
     }
   }
 
+  // Stripe webhook
   if (event.headers["stripe-signature"]) {
     let stripeEvent;
     try {
@@ -100,7 +113,10 @@ exports.handler = async (event) => {
       }
     }
 
-    if (stripeEvent.type === "checkout.session.async_payment_failed" || stripeEvent.type === "payment_intent.payment_failed") {
+    if (
+      stripeEvent.type === "checkout.session.async_payment_failed" ||
+      stripeEvent.type === "payment_intent.payment_failed"
+    ) {
       await addLog(event, {
         type: "payment",
         status: "failed",
@@ -114,15 +130,20 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ received: true }) };
   }
 
+  // Public GET (ranking)
   if (event.httpMethod === "GET") {
     const votes = await getVotes(event);
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
       body: JSON.stringify(votes)
     };
   }
 
+  // Public POST (create checkout)
   if (event.httpMethod === "POST") {
     const body = JSON.parse(event.body || "{}");
     const { contestantId, quantity } = body;
@@ -151,7 +172,10 @@ exports.handler = async (event) => {
 
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
       body: JSON.stringify({ url: session.url })
     };
   }
