@@ -54,7 +54,7 @@
   th { background: #222; font-weight: 600; cursor: pointer; user-select: none; }
   th:hover { background: #2a2a2a; }
   .votes-col, .money-col { width: 90px; text-align: center; }
-  .action-col { width: 220px; }
+  .action-col { width: 280px; }
   input[type="number"] {
     width: 60px;
     padding: 5px 6px;
@@ -106,6 +106,13 @@
   .export-bar { margin: 12px 0; }
   .log-type { font-weight: 600; }
   .dispute-row { background: #2a1a1a; }
+  .division-header {
+    background: #222;
+    font-weight: 600;
+    padding: 10px 12px;
+    margin-top: 16px;
+    border-radius: 6px 6px 0 0;
+  }
 </style>
 </head>
 <body>
@@ -141,17 +148,7 @@
       <div class="export-bar">
         <button class="export" onclick="exportExcel()">Export All to Excel (CSV)</button>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Contestant</th>
-            <th class="votes-col">Votes</th>
-            <th class="money-col">Money Raised</th>
-            <th class="action-col">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="totals-body"></tbody>
-      </table>
+      <div id="totals-container"></div>
     </div>
 
     <div id="tab-disputes" class="hidden">
@@ -194,15 +191,15 @@
 
 <script>
 const contestants = [
-  { id: "caslubnis-vang", name: "Caslubnis Vang #1 – Miss Hmong Universe" },
-  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj #2 – Miss Hmong Universe" },
-  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis #3 – Miss Hmong Universe" },
-  { id: "jenna-moua", name: "Jenna Moua #1 – Miss Hmong Universe Teen" },
-  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo #2 – Miss Hmong Universe Teen" },
-  { id: "bailey-mai-see-her", name: "Bailey Mai See Her #3 – Miss Hmong Universe Teen" },
-  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj #1 – Mrs. Hmong USA" },
-  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her #2 – Mrs. Hmong USA" },
-  { id: "anna-ying-lee", name: "Anna Ying Lee #3 – Mrs. Hmong USA" }
+  { id: "caslubnis-vang", name: "Caslubnis Vang", number: "1", division: "Miss Hmong Universe" },
+  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "2", division: "Miss Hmong Universe" },
+  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "3", division: "Miss Hmong Universe" },
+  { id: "jenna-moua", name: "Jenna Moua", number: "1", division: "Miss Hmong Universe Teen" },
+  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "2", division: "Miss Hmong Universe Teen" },
+  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "3", division: "Miss Hmong Universe Teen" },
+  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "1", division: "Mrs. Hmong USA" },
+  { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "2", division: "Mrs. Hmong USA" },
+  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "3", division: "Mrs. Hmong USA" }
 ];
 
 let allLogs = [];
@@ -401,12 +398,28 @@ async function loadData() {
   document.getElementById("stat-disputes").textContent = disputes;
   document.getElementById("stat-money").textContent = "$" + getTotalMoney().toFixed(2);
 
-  const tbody = document.getElementById("totals-body");
-  tbody.innerHTML = "";
-  contestants.forEach(c => {
-    const v = votes[c.id] || 0;
-    const money = getContestantMoney(c.id);
-    tbody.innerHTML += '<tr><td>' + c.name + '</td><td class="votes-col">' + v + '</td><td class="money-col">$' + money.toFixed(2) + '</td><td class="action-col"><input type="number" id="input-' + c.id + '" value="' + v + '" min="0"> <button class="set" onclick="setTotal(\'' + c.id + '\')">Set</button> <button class="pdf" onclick="generatePDF(\'' + c.id + '\', \'' + c.name.replace(/'/g, "\\'") + '\', ' + v + ', ' + money + ')">PDF</button></td></tr>';
+  const container = document.getElementById("totals-container");
+  container.innerHTML = "";
+  const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
+  divisions.forEach(div => {
+    container.innerHTML += `<div class="division-header">${div}</div>`;
+    container.innerHTML += `<table><thead><tr><th>Contestant</th><th class="votes-col">Votes</th><th class="money-col">Money Raised</th><th class="action-col">Actions</th></tr></thead><tbody id="body-${div.replace(/\s+/g, "")}"></tbody></table>`;
+    const tbody = document.getElementById("body-" + div.replace(/\s+/g, ""));
+    contestants.filter(c => c.division === div).forEach(c => {
+      const v = votes[c.id] || 0;
+      const money = getContestantMoney(c.id);
+      tbody.innerHTML += `<tr>
+        <td>${c.name} #${c.number}</td>
+        <td class="votes-col">${v}</td>
+        <td class="money-col">$${money.toFixed(2)}</td>
+        <td class="action-col">
+          Votes: <input type="number" id="votes-${c.id}" value="${v}" min="0">
+          Money: <input type="number" id="money-${c.id}" value="${money.toFixed(2)}" step="0.01" min="0">
+          <button class="set" onclick="setTotal('${c.id}')">Set</button>
+          <button class="pdf" onclick="generatePDF('${c.id}', '${c.name.replace(/'/g, "\\'")}', ${v}, ${money})">PDF</button>
+        </td>
+      </tr>`;
+    });
   });
 
   renderLogs();
@@ -414,12 +427,15 @@ async function loadData() {
 }
 
 async function setTotal(id) {
-  const val = parseInt(document.getElementById("input-" + id).value) || 0;
+  const votesVal = parseInt(document.getElementById("votes-" + id).value) || 0;
+  const moneyVal = parseFloat(document.getElementById("money-" + id).value) || 0;
   await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAdminHeaders() },
-    body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: val })
+    body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: votesVal })
   });
+  // Note: money is calculated from logs. Manual money override is visual only unless backend supports it.
+  // For now this sets votes. Money will recalculate from logs on reload.
   loadData();
 }
 
@@ -454,7 +470,7 @@ function exportExcel() {
 
   csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised (after disputes)\n";
   contestants.forEach(c => {
-    const v = parseInt(document.getElementById("input-" + c.id)?.value) || 0;
+    const v = parseInt(document.getElementById("votes-" + c.id)?.value) || 0;
     const money = getContestantMoney(c.id);
     csv += '"' + c.name + '",' + v + ',' + money + '\n';
   });
