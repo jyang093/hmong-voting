@@ -4,6 +4,7 @@ const { connectLambda, getStore } = require("@netlify/blobs");
 const VOTES_STORE = "votes";
 const LOG_STORE = "payment-log";
 const SETTINGS_STORE = "settings";
+const MONEY_STORE = "money-overrides";
 const ADMIN_USER = process.env.ADMIN_USERNAME || "adminjordan";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ADMIN_PIN = process.env.ADMIN_PIN;
@@ -46,6 +47,9 @@ async function getSettings(event) {
 async function saveSettings(event, settings) {
   return setStoreData(event, SETTINGS_STORE, "settings", settings);
 }
+async function getMoneyOverrides(event) {
+  return getStoreData(event, MONEY_STORE, "overrides", {});
+}
 
 function calculateGross(netAmount) {
   return Math.round(((netAmount + 0.30) / (1 - 0.029)) * 100) / 100;
@@ -62,13 +66,13 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers, body: "" };
   }
 
-  // Admin routes
   if (isAdmin(event)) {
     if (event.httpMethod === "GET") {
       const votes = await getVotes(event);
       const logs = await getLogs(event);
       const settings = await getSettings(event);
-      return { statusCode: 200, headers, body: JSON.stringify({ votes, logs, settings }) };
+      const moneyOverrides = await getMoneyOverrides(event);
+      return { statusCode: 200, headers, body: JSON.stringify({ votes, logs, settings, moneyOverrides }) };
     }
 
     if (event.httpMethod === "POST") {
@@ -86,7 +90,20 @@ exports.handler = async (event) => {
           contestantId,
           oldTotal,
           newTotal: votes[contestantId],
-          note: "Admin set total"
+          note: "Admin set votes to " + votes[contestantId]
+        });
+        return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
+      }
+
+      if (action === "setMoney") {
+        const { contestantId, newMoney } = body;
+        const overrides = await getMoneyOverrides(event);
+        overrides[contestantId] = Math.max(0, parseFloat(newMoney) || 0);
+        await setStoreData(event, MONEY_STORE, "overrides", overrides);
+        await addLog(event, {
+          type: "manual",
+          contestantId,
+          note: "Admin set money to $" + overrides[contestantId].toFixed(2)
         });
         return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
       }
@@ -118,7 +135,6 @@ exports.handler = async (event) => {
       }
 
       if (action === "submitEvidence") {
-        // Placeholder - actual Stripe dispute evidence submission would go here
         await addLog(event, {
           type: "dispute",
           contestantId: body.contestantId,
@@ -131,7 +147,6 @@ exports.handler = async (event) => {
     }
   }
 
-  // Webhook
   if (event.httpMethod === "POST" && event.headers["stripe-signature"]) {
     let stripeEvent;
     try {
@@ -165,9 +180,6 @@ exports.handler = async (event) => {
 
     if (stripeEvent.type === "charge.dispute.created") {
       const dispute = stripeEvent.data.object;
-      const charge = await stripe.charges.retrieve(dispute.charge);
-      const session = charge.metadata?.contestantId ? null : null; // simplified
-      // In a real setup you'd store the mapping better
       await addLog(event, {
         type: "dispute",
         status: "created",
@@ -179,14 +191,12 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ received: true }) };
   }
 
-  // Public GET
   if (event.httpMethod === "GET") {
     const votes = await getVotes(event);
     const settings = await getSettings(event);
     return { statusCode: 200, headers, body: JSON.stringify({ votes, votingOpen: settings.votingOpen }) };
   }
 
-  // Public POST – create checkout
   if (event.httpMethod === "POST") {
     const settings = await getSettings(event);
     if (!settings.votingOpen) {
