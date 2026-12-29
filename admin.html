@@ -265,11 +265,29 @@ function sortLogs(key) {
 function getContestantMoney(contestantId) {
   let money = 0;
   allLogs.forEach(log => {
-    if (log.type === "payment" && log.status === "succeeded" && log.contestantId === contestantId) {
-      money += (log.quantity || 1) * 5;
+    if (log.contestantId === contestantId) {
+      if (log.type === "payment" && log.status === "succeeded") {
+        money += (log.quantity || 1) * 5;
+      }
+      if (log.type === "dispute" && (log.status === "auto-reduced" || log.status === "created")) {
+        money -= (log.quantity || 1) * 5;
+      }
     }
   });
-  return money;
+  return Math.max(0, money);
+}
+
+function getTotalMoney() {
+  let money = 0;
+  allLogs.forEach(log => {
+    if (log.type === "payment" && log.status === "succeeded") {
+      money += (log.quantity || 1) * 5;
+    }
+    if (log.type === "dispute" && (log.status === "auto-reduced" || log.status === "created")) {
+      money -= (log.quantity || 1) * 5;
+    }
+  });
+  return Math.max(0, money);
 }
 
 function renderLogs() {
@@ -372,19 +390,16 @@ async function loadData() {
   const btn = document.getElementById("toggle-btn");
   if (btn) btn.textContent = settings.votingOpen ? "Close Voting" : "Open Voting";
 
-  let success = 0, failed = 0, disputes = 0, totalMoney = 0;
+  let success = 0, failed = 0, disputes = 0;
   allLogs.forEach(l => {
-    if (l.type === "payment" && l.status === "succeeded") {
-      success++;
-      totalMoney += (l.quantity || 1) * 5;
-    }
+    if (l.type === "payment" && l.status === "succeeded") success++;
     if (l.type === "payment" && l.status === "failed") failed++;
     if (l.type === "dispute") disputes++;
   });
   document.getElementById("stat-success").textContent = success;
   document.getElementById("stat-failed").textContent = failed;
   document.getElementById("stat-disputes").textContent = disputes;
-  document.getElementById("stat-money").textContent = "$" + totalMoney.toFixed(2);
+  document.getElementById("stat-money").textContent = "$" + getTotalMoney().toFixed(2);
 
   const tbody = document.getElementById("totals-body");
   tbody.innerHTML = "";
@@ -437,7 +452,7 @@ function exportExcel() {
     csv += '"' + time + '","' + type + '","' + contestant + '","' + details + '","' + qty + '","' + amount + '","' + email + '","' + note + '"\n';
   });
 
-  csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised ($5 each)\n";
+  csv += "\n\nCONTESTANT SUMMARY\nName,Votes,Money Raised (after disputes)\n";
   contestants.forEach(c => {
     const v = parseInt(document.getElementById("input-" + c.id)?.value) || 0;
     const money = getContestantMoney(c.id);
@@ -482,7 +497,7 @@ function generatePDF(id, name, votes, money) {
     <h2>${name}</h2>
     <p><span class="label">Contestant ID:</span> ${id}</p>
     <p><span class="label">Total Votes:</span> ${votes}</p>
-    <p><span class="label">Money Raised:</span> $${money.toFixed(2)} <small>($5 net per vote)</small></p>
+    <p><span class="label">Money Raised (net after disputes):</span> $${money.toFixed(2)}</p>
   </div>
 
   <h3>Transaction History</h3>
@@ -498,7 +513,7 @@ function generatePDF(id, name, votes, money) {
   </table>
 
   <div class="footer">
-    Operated by The Hmong Inc. • All $5 per vote goes directly to the contestant. Processing fees are separate and disclosed at checkout.
+    Operated by The Hmong Inc. • $5 per vote goes to the contestant. Processing fees are separate and disclosed at checkout.
   </div>
   <script>window.print();<\/script>
 </body>
