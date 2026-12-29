@@ -22,14 +22,14 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 20px;
+    gap: 16px;
     margin-bottom: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   .crowns img {
-    height: 240px;
+    height: 220px;
     width: auto;
-    max-width: 28vw;
+    max-width: 30vw;
     mix-blend-mode: screen;
     filter: brightness(1.15);
   }
@@ -136,7 +136,8 @@
   .qty-controls button { width: 40px; height: 40px; font-size: 1.3rem; }
 
   @media (max-width: 700px) {
-    .crowns img { height: 140px; max-width: 28vw; }
+    .crowns img { height: 130px; max-width: 28vw; }
+    .crowns { flex-wrap: wrap; gap: 12px; }
     header h1 { font-size: 1.7rem; }
     .card img { height: 300px; }
   }
