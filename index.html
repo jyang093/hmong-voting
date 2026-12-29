@@ -15,15 +15,31 @@
   .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
   header {
     text-align: center;
-    padding: 40px 20px 30px;
+    padding: 30px 20px 20px;
     background: linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
   }
-  header img {
-    height: 90px;
-    margin-bottom: 16px;
+  .crowns {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
   }
-  header h1 { font-size: 2.4rem; margin-bottom: 10px; letter-spacing: -0.5px; }
-  header p { color: #aaa; font-size: 1.1rem; }
+  .crowns img {
+    height: 110px;
+    width: auto;
+    max-width: 30%;
+    object-fit: contain;
+  }
+  @media (max-width: 700px) {
+    .crowns img {
+      height: 80px;
+      max-width: 28%;
+    }
+  }
+  header h1 { font-size: 2.3rem; margin-bottom: 8px; letter-spacing: -0.5px; }
+  header p { color: #aaa; font-size: 1.05rem; }
   .rules {
     background: #1a1a1a;
     border: 1px solid #333;
@@ -110,7 +126,11 @@
 </head>
 <body>
   <header>
-    <img src="https://i.imgur.com/OzJxB5I.png" alt="The Hmong Inc.">
+    <div class="crowns">
+      <img src="https://i.imgur.com/yUjgcpx.png" alt="Crown 1">
+      <img src="https://i.imgur.com/LSr5EU9.png" alt="Crown 2">
+      <img src="https://i.imgur.com/lFkwZRM.png" alt="Crown 3">
+    </div>
     <h1>Hmong New Year Fashion Show</h1>
     <p>Vote for your favorite contestant • $5 per vote</p>
   </header>
