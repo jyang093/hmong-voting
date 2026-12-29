@@ -76,6 +76,7 @@
   button.pdf { background: #555; }
   button.dispute-btn { background: #d44; }
   button.restore { background: #2a7; }
+  button.clear { background: #a33; }
   .hidden { display: none; }
   .login-box {
     max-width: 360px;
@@ -169,6 +170,7 @@
     <div id="tab-logs" class="hidden">
       <div class="export-bar">
         <button class="export" onclick="exportExcel()">Export Logs to Excel (CSV)</button>
+        <button class="clear" onclick="clearLogs()">Clear All Logs</button>
       </div>
       <table>
         <thead>
@@ -376,6 +378,24 @@ async function restoreVotes(contestantId, quantity) {
   loadData();
 }
 
+async function clearLogs() {
+  if (!confirm("Are you sure you want to clear ALL logs? This cannot be undone.")) return;
+  if (!confirm("This will permanently delete the log history. Continue?")) return;
+
+  const res = await fetch("/.netlify/functions/votes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
+    body: JSON.stringify({ action: "clearLogs" })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    alert("Logs cleared");
+    loadData();
+  } else {
+    alert("Error: " + (data.error || "Failed to clear logs"));
+  }
+}
+
 async function loadData() {
   const res = await fetch("/.netlify/functions/votes", { headers: getAdminHeaders() });
   const data = await res.json();
@@ -414,7 +434,6 @@ async function loadData() {
         <td class="money-col">$${money.toFixed(2)}</td>
         <td class="action-col">
           Votes: <input type="number" id="votes-${c.id}" value="${v}" min="0">
-          Money: <input type="number" id="money-${c.id}" value="${money.toFixed(2)}" step="0.01" min="0">
           <button class="set" onclick="setTotal('${c.id}')">Set</button>
           <button class="pdf" onclick="generatePDF('${c.id}', '${c.name.replace(/'/g, "\\'")}', ${v}, ${money})">PDF</button>
         </td>
@@ -428,14 +447,11 @@ async function loadData() {
 
 async function setTotal(id) {
   const votesVal = parseInt(document.getElementById("votes-" + id).value) || 0;
-  const moneyVal = parseFloat(document.getElementById("money-" + id).value) || 0;
   await fetch("/.netlify/functions/votes", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAdminHeaders() },
     body: JSON.stringify({ action: "setTotal", contestantId: id, newTotal: votesVal })
   });
-  // Note: money is calculated from logs. Manual money override is visual only unless backend supports it.
-  // For now this sets votes. Money will recalculate from logs on reload.
   loadData();
 }
 
