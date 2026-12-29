@@ -210,47 +210,71 @@
 </div>
 
 <script>
-  const contestants = [
+  const divisions = [
     {
-      id: "spongebob",
-      name: "SpongeBob",
-      bio: "Test contestant",
-      photo: "https://i.imgur.com/placeholder.png"
+      title: "Miss Hmong Universe",
+      contestants: [
+        { id: "universe1", name: "Contestant 1", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" },
+        { id: "universe2", name: "Contestant 2", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" },
+        { id: "universe3", name: "Contestant 3", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" }
+      ]
     },
     {
-      id: "patrick",
-      name: "Patrick",
-      bio: "Test contestant",
-      photo: "https://i.imgur.com/placeholder.png"
+      title: "Miss Hmong Universe Teen",
+      contestants: [
+        { id: "teen1", name: "Contestant 1", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" },
+        { id: "teen2", name: "Contestant 2", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" },
+        { id: "teen3", name: "Contestant 3", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" }
+      ]
     },
     {
-      id: "squidward",
-      name: "Squidward",
-      bio: "Test contestant",
-      photo: "https://i.imgur.com/placeholder.png"
+      title: "Mrs. Hmong USA",
+      contestants: [
+        { id: "mrs1", name: "Contestant 1", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" },
+        { id: "mrs2", name: "Contestant 2", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" },
+        { id: "mrs3", name: "Contestant 3", bio: "Placeholder bio", photo: "https://i.imgur.com/placeholder.png" }
+      ]
     }
   ];
 
-  const grid = document.getElementById("contestants");
+  const container = document.getElementById("contestants");
 
-  contestants.forEach(c => {
-    const card = document.createElement("div");
-    card.className = "card";
-    card.innerHTML = `
-      <img src="${c.photo}" alt="${c.name}">
-      <div class="card-body">
-        <h3>${c.name}</h3>
-        <p class="bio">${c.bio}</p>
-        <div style="margin: 12px 0;">
-          <label>Votes: </label>
-          <input type="number" id="qty-${c.id}" value="1" min="1" style="width: 60px; padding: 4px;">
+  divisions.forEach(div => {
+    const section = document.createElement("div");
+    section.style.marginBottom = "40px";
+
+    const heading = document.createElement("h2");
+    heading.textContent = div.title;
+    heading.style.textAlign = "center";
+    heading.style.margin = "30px 0 16px";
+    heading.style.fontSize = "1.6rem";
+    section.appendChild(heading);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    section.appendChild(grid);
+
+    div.contestants.forEach(c => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${c.photo}" alt="${c.name}">
+        <div class="card-body">
+          <h3>${c.name}</h3>
+          <p class="bio">${c.bio}</p>
+          <div style="margin: 12px 0;">
+            <label>Votes: </label>
+            <input type="number" id="qty-${c.id}" value="1" min="1" style="width: 60px; padding: 4px;">
+          </div>
+          <button class="vote-btn" onclick="startCheckout('${c.id}')">
+            Vote for ${c.name}
+          </button>
         </div>
-        <button class="vote-btn" onclick="startCheckout('${c.id}')">
-          Vote for ${c.name}
-        </button>
-      </div>
-    `;
-    grid.appendChild(card);
+      `;
+      grid.appendChild(card);
+    });
+
+    container.appendChild(section);
   });
 
   async function startCheckout(contestantId) {
@@ -274,7 +298,6 @@
     }
   }
 
-  // Live ranking (unchanged)
   async function loadRanking() {
     try {
       const res = await fetch("/.netlify/functions/votes");
@@ -284,7 +307,11 @@
       list.innerHTML = "";
       const sorted = Object.entries(votes).sort((a, b) => b[1] - a[1]);
       sorted.forEach(([id, count]) => {
-        const name = contestants.find(c => c.id === id)?.name || id;
+        let name = id;
+        divisions.forEach(d => {
+          const found = d.contestants.find(c => c.id === id);
+          if (found) name = found.name;
+        });
         const li = document.createElement("li");
         li.textContent = `${name}: ${count} vote${count !== 1 ? "s" : ""}`;
         list.appendChild(li);
