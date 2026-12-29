@@ -22,10 +22,14 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 20px;
-    margin-bottom: 10px;
+    gap: 30px;
+    margin-bottom: 16px;
   }
-  .crowns img { height: 70px; width: auto; mix-blend-mode: screen; }
+  .crowns img {
+    height: 110px;
+    width: auto;
+    mix-blend-mode: screen;
+  }
   header h1 { font-size: 2.2rem; margin-bottom: 6px; }
   header p { color: #aaa; }
   .nav-links { margin-top: 12px; }
@@ -45,8 +49,9 @@
     padding: 16px;
     margin: 30px 0;
   }
-  .leaderboard h2 { margin-bottom: 12px; font-size: 1.3rem; }
-  .lb-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2a2a2a; }
+  .leaderboard h2 { margin-bottom: 16px; font-size: 1.3rem; }
+  .lb-division { margin: 18px 0 8px; font-weight: 600; color: #ddd; }
+  .lb-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #2a2a2a; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -63,7 +68,7 @@
     width: 100%;
     height: 340px;
     object-fit: cover;
-    object-position: center 20%;
+    object-position: center 15%;
     background: #222;
   }
   .card-body { padding: 16px; }
@@ -151,15 +156,15 @@
 
 <script>
 const contestants = [
-  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "#3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
-  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "#2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
   { id: "caslubnis-vang", name: "Caslubnis Vang", number: "#1", division: "Miss Hmong Universe", photo: "https://i.imgur.com/MQIZAam.jpg" },
-  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "#3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/XMaKIGo.jpg" },
-  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "#2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
+  { id: "nkauj-sua-thoj", name: "Nkauj Sua Thoj", number: "#2", division: "Miss Hmong Universe", photo: "https://i.imgur.com/N8u1yLB.jpg" },
+  { id: "lily-maiv-nyiaj-lis", name: "Lily Maiv Nyiaj Lis", number: "#3", division: "Miss Hmong Universe", photo: "https://i.imgur.com/ULm8X1I.jpg" },
   { id: "jenna-moua", name: "Jenna Moua", number: "#1", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/IbeSJnQ.jpg" },
-  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "#3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" },
+  { id: "moona-payingsua-lo", name: "Moona Payingsua Lo", number: "#2", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/PuHQGeM.jpg" },
+  { id: "bailey-mai-see-her", name: "Bailey Mai See Her", number: "#3", division: "Miss Hmong Universe Teen", photo: "https://i.imgur.com/XMaKIGo.jpg" },
+  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "#1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" },
   { id: "nkauj-neeb-her", name: "Nkauj Neeb Her", number: "#2", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/ZO1Du8Q.jpg" },
-  { id: "hnub-ci-yaj", name: "Hnub Ci Yaj", number: "#1", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/799MkSi.jpg" }
+  { id: "anna-ying-lee", name: "Anna Ying Lee", number: "#3", division: "Mrs. Hmong USA", photo: "https://i.imgur.com/e8WTYCr.jpg" }
 ];
 
 let currentQty = 1;
@@ -193,13 +198,19 @@ async function loadLeaderboard() {
     const res = await fetch("/.netlify/functions/votes");
     const data = await res.json();
     const votes = data.votes || data;
-    const list = contestants.map(c => ({
-      ...c,
-      votes: votes[c.id] || 0
-    })).sort((a, b) => b.votes - a.votes);
-    document.getElementById("lb-list").innerHTML = list.map((c, i) =>
-      `<div class="lb-item"><span>${i+1}. ${c.name} ${c.number}</span><strong>${c.votes}</strong></div>`
-    ).join("");
+    const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
+    let html = "";
+    divisions.forEach(div => {
+      const list = contestants
+        .filter(c => c.division === div)
+        .map(c => ({ ...c, votes: votes[c.id] || 0 }))
+        .sort((a, b) => b.votes - a.votes);
+      html += `<div class="lb-division">${div}</div>`;
+      list.forEach((c, i) => {
+        html += `<div class="lb-item"><span>${i+1}. ${c.name} ${c.number}</span><strong>${c.votes}</strong></div>`;
+      });
+    });
+    document.getElementById("lb-list").innerHTML = html;
   } catch (e) {
     document.getElementById("lb-list").textContent = "Unable to load ranking";
   }
