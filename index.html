@@ -115,6 +115,10 @@
     font-weight: 600;
     cursor: pointer;
   }
+  .vote-btn:disabled {
+    background: #444;
+    cursor: not-allowed;
+  }
   .division { margin: 32px 0 8px; font-size: 1.3rem; }
   #checkout-modal {
     display: none;
@@ -135,6 +139,17 @@
   }
   .qty-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0; }
   .qty-controls button { width: 40px; height: 40px; font-size: 1.3rem; }
+  .closed-banner {
+    background: #3a1a1a;
+    border: 1px solid #a44;
+    color: #f88;
+    text-align: center;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px auto;
+    max-width: 680px;
+    display: none;
+  }
 
   @media (max-width: 700px) {
     .container { padding: 10px; }
@@ -166,6 +181,8 @@
       <a href="/faq.html">How Voting Works</a>
     </div>
   </header>
+
+  <div class="closed-banner" id="closed-banner">Voting is currently closed.</div>
 
   <div class="rules">
     <strong>Voting Rules</strong><br>
@@ -215,6 +232,7 @@ const contestants = [
 
 let currentQty = 1;
 let currentContestant = null;
+let votingOpen = true;
 
 function renderCards() {
   const container = document.getElementById("contestants");
@@ -232,7 +250,7 @@ function renderCards() {
         <div class="card-body">
           <h3>${c.name}</h3>
           <p class="bio">Contestant #${c.number}</p>
-          <button class="vote-btn" onclick="openCheckout('${c.id}', '${c.name}')">Vote for ${c.name}</button>
+          <button class="vote-btn" onclick="openCheckout('${c.id}', '${c.name}')" ${votingOpen ? "" : "disabled"}>Vote for ${c.name}</button>
         </div>
       `;
       grid.appendChild(card);
@@ -245,6 +263,11 @@ async function loadLeaderboard() {
     const res = await fetch("/.netlify/functions/votes");
     const data = await res.json();
     const votes = data.votes || data;
+    votingOpen = data.votingOpen !== false;
+
+    document.getElementById("closed-banner").style.display = votingOpen ? "none" : "block";
+    renderCards();
+
     const divisions = ["Miss Hmong Universe", "Miss Hmong Universe Teen", "Mrs. Hmong USA"];
     let html = "";
     divisions.forEach(div => {
@@ -254,7 +277,7 @@ async function loadLeaderboard() {
         .sort((a, b) => b.votes - a.votes);
       html += `<div class="lb-division">${div}</div>`;
       list.forEach((c, i) => {
-        html += `<div class="lb-item"><span>${i + 1}. ${c.name}</span><strong>${c.votes} votes</strong></div>`;
+        html += `<div class="lb-item"><span>${i + 1}. ${c.name} <small style="color:#aaa;">#${c.number}</small></span><strong>${c.votes} votes</strong></div>`;
       });
     });
     document.getElementById("lb-list").innerHTML = html;
@@ -264,6 +287,7 @@ async function loadLeaderboard() {
 }
 
 function openCheckout(id, name) {
+  if (!votingOpen) return;
   currentContestant = id;
   currentQty = 1;
   document.getElementById("modal-name").textContent = "Vote for " + name;
@@ -306,7 +330,6 @@ document.getElementById("checkout-modal").addEventListener("click", e => {
   if (e.target.id === "checkout-modal") closeModal();
 });
 
-renderCards();
 loadLeaderboard();
 setInterval(loadLeaderboard, 15000);
 </script>
