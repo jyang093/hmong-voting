@@ -342,9 +342,10 @@ document.getElementById("checkout-modal").addEventListener("click", e => {
   if (e.target.id === "checkout-modal") closeModal();
 });
 
-// Show success banner if returning from payment
+// Show success banner only once, then clean the URL
 if (window.location.search.includes("success=true")) {
   document.getElementById("success-banner").style.display = "block";
+  history.replaceState(null, "", window.location.pathname);
 }
 
 loadLeaderboard();
