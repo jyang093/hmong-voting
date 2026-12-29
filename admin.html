@@ -5,38 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin – Vote Manager</title>
 <style>
-  body { font-family: -apple-system, sans-serif; background: #111; color: #eee; padding: 20px; }
-  .box { max-width: 960px; margin: 0 auto; background: #1a1a1a; padding: 24px; border-radius: 12px; }
-  input, button { padding: 8px 12px; margin: 4px; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f0f0f; color: #eee; margin: 0; padding: 20px; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .card { background: #1a1a1a; border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid #2a2a2a; }
+  h2, h3 { margin-top: 0; }
+  input, button { padding: 10px 12px; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; font-size: 0.95rem; }
   button { background: #fff; color: #111; font-weight: 600; cursor: pointer; }
   .hidden { display: none; }
-  table { width: 100%; border-collapse: collapse; margin: 10px 0 30px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: #222; padding: 16px; border-radius: 8px; text-align: center; }
+  .stat .number { font-size: 1.6rem; font-weight: 700; }
+  .success { color: #51cf66; } .failed { color: #ff6b6b; } .manual { color: #74c0fc; } .dispute { color: #ff922b; }
+  table { width: 100%; border-collapse: collapse; }
   th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #333; }
-  .votes-col { width: 90px; text-align: center; }
-  .action-col { width: 240px; }
-  .failed { color: #f66; }
-  .succeeded { color: #6f6; }
-  h3, h4 { margin: 24px 0 8px; }
-  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .votes-col, .money-col { width: 110px; text-align: center; }
+  .money { color: #51cf66; font-weight: 600; }
+  .login-box { max-width: 380px; }
+  .warning { color: #ff922b; font-size: 0.9rem; margin-top: 8px; }
 </style>
 </head>
 <body>
-<div class="box">
-  <h2>Admin</h2>
-  <div id="login">
-    <input type="password" id="password" placeholder="Password">
-    <button onclick="login()">Login</button>
+<div class="container">
+  <div class="card login-box" id="login">
+    <h2>Admin Login</h2>
+    <input type="text" id="username" placeholder="Username" style="width:100%; margin-bottom:10px;">
+    <input type="password" id="password" placeholder="Password" style="width:100%; margin-bottom:10px;">
+    <input type="password" id="pin" placeholder="PIN" style="width:100%; margin-bottom:10px;">
+    <button onclick="login()" style="width:100%;">Login</button>
+    <div id="lock-msg" class="warning hidden"></div>
   </div>
 
   <div id="panel" class="hidden">
-    <div class="top-bar">
-      <h3>Vote Totals</h3>
-      <button onclick="load()">Refresh</button>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3>Overview</h3>
+        <button onclick="load()">Refresh</button>
+      </div>
+      <div class="stats" id="stats"></div>
     </div>
-    <div id="totals"></div>
-
-    <h3>Full Log (Payments + Manual Changes)</h3>
-    <div id="logs"></div>
+    <div class="card">
+      <h3>Vote Totals & Money Received</h3>
+      <div id="totals"></div>
+    </div>
   </div>
 </div>
 
@@ -58,86 +69,163 @@ const groups = {
     { id: "anna-ying-lee", name: "Anna Ying Lee" }
   ]
 };
+const allContestants = Object.values(groups).flat();
 
-let password = "";
+const REQUIRED_USERNAME = "adminjordan";
+const EMERGENCY_BYPASS = "1128";
+
+let password = "", pin = "";
+let allLogs = [], currentVotes = {};
+let attempts = parseInt(localStorage.getItem("adminAttempts") || "0");
+let lockUntil = parseInt(localStorage.getItem("adminLockUntil") || "0");
+let lastActivity = Date.now();
+const SESSION_MS = 45 * 60 * 1000;
+const LOCK_MS = 15 * 60 * 1000;
+
+function checkLock() {
+  if (Date.now() < lockUntil) {
+    const mins = Math.ceil((lockUntil - Date.now()) / 60000);
+    document.getElementById("lock-msg").textContent = `Locked. Try again in ${mins} minute(s).`;
+    document.getElementById("lock-msg").classList.remove("hidden");
+    return true;
+  }
+  document.getElementById("lock-msg").classList.add("hidden");
+  return false;
+}
 
 async function login() {
+  if (checkLock()) return;
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("bypass") === EMERGENCY_BYPASS) {
+    localStorage.removeItem("adminAttempts");
+    localStorage.removeItem("adminLockUntil");
+    attempts = 0;
+    lockUntil = 0;
+    history.replaceState({}, "", location.pathname);
+  }
+
+  const username = document.getElementById("username").value.trim();
   password = document.getElementById("password").value;
+  pin = document.getElementById("pin").value;
+
+  if (username !== REQUIRED_USERNAME) {
+    attempts++;
+    localStorage.setItem("adminAttempts", attempts);
+    if (attempts >= 5) {
+      lockUntil = Date.now() + LOCK_MS;
+      localStorage.setItem("adminLockUntil", lockUntil);
+      checkLock();
+    }
+    return alert("Wrong username, password, or PIN");
+  }
+
   const res = await fetch("/.netlify/functions/votes?admin=1", {
-    headers: { "x-admin-password": password }
+    headers: { "x-admin-password": password, "x-admin-pin": pin }
   });
-  if (!res.ok) return alert("Wrong password");
+
+  if (!res.ok) {
+    attempts++;
+    localStorage.setItem("adminAttempts", attempts);
+    if (attempts >= 5) {
+      lockUntil = Date.now() + LOCK_MS;
+      localStorage.setItem("adminLockUntil", lockUntil);
+      checkLock();
+    }
+    return alert("Wrong username, password, or PIN");
+  }
+
+  attempts = 0;
+  localStorage.setItem("adminAttempts", "0");
+  lastActivity = Date.now();
   document.getElementById("login").classList.add("hidden");
   document.getElementById("panel").classList.remove("hidden");
   load();
+  startSessionWatch();
+}
+
+function startSessionWatch() {
+  setInterval(() => {
+    if (Date.now() - lastActivity > SESSION_MS) location.reload();
+  }, 30000);
+  document.addEventListener("click", () => lastActivity = Date.now());
+  document.addEventListener("keypress", () => lastActivity = Date.now());
+}
+
+function calculateStats() {
+  let successful = 0, successfulMoney = 0, failed = 0, manual = 0, disputes = 0;
+  allLogs.forEach(log => {
+    if (log.type === "payment" && log.status !== "failed") {
+      successful++; successfulMoney += log.amount || 0;
+    } else if (log.type === "payment" && log.status === "failed") failed++;
+    else if (log.type === "manual") {
+      manual++;
+      const n = (log.note || "").toLowerCase();
+      if (n.includes("dispute") || n.includes("chargeback") || n.includes("refund")) disputes++;
+    }
+  });
+  return { successful, successfulMoney, failed, manual, disputes };
+}
+
+function calculateMoney() {
+  const money = {};
+  allContestants.forEach(c => money[c.id] = 0);
+  allLogs.forEach(log => {
+    if (log.type === "payment" && log.status !== "failed" && money[log.contestantId] !== undefined)
+      money[log.contestantId] += log.amount || 0;
+  });
+  return money;
 }
 
 async function load() {
   const res = await fetch("/.netlify/functions/votes?admin=1", {
-    headers: { "x-admin-password": password }
+    headers: { "x-admin-password": password, "x-admin-pin": pin }
   });
   const data = await res.json();
-  const votes = data.votes || {};
-  const logs = data.logs || [];
+  currentVotes = data.votes || {};
+  allLogs = data.logs || [];
 
+  const s = calculateStats();
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="number success">${s.successful}</div><div>Successful</div></div>
+    <div class="stat"><div class="number success">$${s.successfulMoney.toFixed(2)}</div><div>Money Received</div></div>
+    <div class="stat"><div class="number failed">${s.failed}</div><div>Failed</div></div>
+    <div class="stat"><div class="number manual">${s.manual}</div><div>Manual Changes</div></div>
+    <div class="stat"><div class="number dispute">${s.disputes}</div><div>Dispute Notes</div></div>
+  `;
+
+  const money = calculateMoney();
   let html = "";
   for (const [title, contestants] of Object.entries(groups)) {
-    html += `<h4>${title}</h4><table>
-      <tr><th>Name</th><th class="votes-col">Votes</th><th class="action-col">Set New Total</th></tr>`;
+    html += `<h4>${title}</h4><table><tr><th>Name</th><th class="votes-col">Votes</th><th class="money-col">Money</th><th>Set Total</th></tr>`;
     contestants.forEach(c => {
-      const count = votes[c.id] || 0;
+      const count = currentVotes[c.id] || 0;
       html += `<tr>
         <td>${c.name}</td>
         <td class="votes-col"><strong>${count}</strong></td>
-        <td class="action-col">
-          <input type="number" id="input-${c.id}" value="${count}" style="width:70px">
-          <button onclick="setTotal('${c.id}')">Save</button>
-        </td>
+        <td class="money-col money">$${(money[c.id]||0).toFixed(2)}</td>
+        <td><input type="number" id="input-${c.id}" value="${count}" style="width:70px"> <button onclick="setTotal('${c.id}')">Save</button></td>
       </tr>`;
     });
     html += `</table>`;
   }
   document.getElementById("totals").innerHTML = html;
-
-  if (!logs.length) {
-    document.getElementById("logs").innerHTML = "<p>No entries yet.</p>";
-    return;
-  }
-
-  let logHtml = `<table><tr><th>Time</th><th>Type</th><th>Status</th><th>Contestant</th><th>Details</th></tr>`;
-  logs.forEach(log => {
-    const name = Object.values(groups).flat().find(c => c.id === log.contestantId)?.name || log.contestantId;
-    const time = new Date(log.time).toLocaleString();
-    const statusClass = log.status === "failed" ? "failed" : "succeeded";
-    let details = "";
-    if (log.type === "payment") {
-      details = log.status === "failed"
-        ? `Failed • $${log.amount || 0} • ${log.paymentId || ""}`
-        : `${log.quantity} votes • $${log.amount} • ${log.paymentId || ""}`;
-    }
-    if (log.type === "manual") details = `${log.oldTotal} → ${log.newTotal}${log.note ? " (" + log.note + ")" : ""}`;
-    logHtml += `<tr>
-      <td>${time}</td>
-      <td>${log.type}</td>
-      <td class="${statusClass}">${log.status || "-"}</td>
-      <td>${name}</td>
-      <td>${details}</td>
-    </tr>`;
-  });
-  logHtml += `</table>`;
-  document.getElementById("logs").innerHTML = logHtml;
 }
 
 async function setTotal(id) {
+  const confirmPin = prompt("Re-enter PIN to confirm change:");
+  if (confirmPin !== pin) return alert("PIN does not match");
   const newTotal = parseInt(document.getElementById(`input-${id}`).value, 10);
-  const note = prompt("Optional note (chargeback, correction, etc.):") || "";
+  const note = prompt("Optional note:") || "";
   await fetch("/.netlify/functions/votes", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-admin-password": password },
+    headers: { "Content-Type": "application/json", "x-admin-password": password, "x-admin-pin": pin },
     body: JSON.stringify({ admin: true, contestantId: id, newTotal, note })
   });
   load();
 }
+
+checkLock();
 </script>
 </body>
 </html>
