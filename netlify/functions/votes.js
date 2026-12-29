@@ -222,8 +222,8 @@ exports.handler = async (event) => {
       mode: "payment",
       customer_creation: "always",
       billing_address_collection: "auto",
-      success_url: `${process.env.URL || "https://sweet-gelato-c7c689.netlify.app"}/?success=true`,
-      cancel_url: `${process.env.URL || "https://sweet-gelato-c7c689.netlify.app"}/?canceled=true`,
+      success_url: "https://thehmongincvote.com/?success=true",
+      cancel_url: "https://thehmongincvote.com/?canceled=true",
       metadata: { contestantId, quantity: quantity.toString() }
     });
     return { statusCode: 200, headers, body: JSON.stringify({ url: session.url }) };
