@@ -20,6 +20,33 @@ function calculateGross(netAmount) {
 }
 
 exports.handler = async (event) => {
+  // Handle Stripe webhook first
+  if (event.headers["stripe-signature"]) {
+    let stripeEvent;
+    try {
+      stripeEvent = stripe.webhooks.constructEvent(
+        event.body,
+        event.headers["stripe-signature"],
+        process.env.STRIPE_WEBHOOK_SECRET
+      );
+    } catch (err) {
+      return { statusCode: 400, body: `Webhook Error: ${err.message}` };
+    }
+
+    if (stripeEvent.type === "checkout.session.completed") {
+      const session = stripeEvent.data.object;
+      const contestantId = session.metadata?.contestantId;
+      const quantity = parseInt(session.metadata?.quantity, 10) || 1;
+
+      if (contestantId) {
+        const votes = await getVotes(event);
+        votes[contestantId] = (votes[contestantId] || 0) + quantity;
+        await saveVotes(event, votes);
+      }
+    }
+
+    return { statusCode: 200, body: JSON.stringify({ received: true }) };
+  }
 
   if (event.httpMethod === "GET") {
     const votes = await getVotes(event);
@@ -65,32 +92,6 @@ exports.handler = async (event) => {
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       body: JSON.stringify({ url: session.url })
     };
-  }
-
-  // Webhook handling (checkout.session.completed)
-  if (event.headers["stripe-signature"]) {
-    let stripeEvent;
-    try {
-      stripeEvent = stripe.webhooks.constructEvent(
-        event.body,
-        event.headers["stripe-signature"],
-        process.env.STRIPE_WEBHOOK_SECRET
-      );
-    } catch (err) {
-      return { statusCode: 400, body: `Webhook Error: ${err.message}` };
-    }
-
-    if (stripeEvent.type === "checkout.session.completed") {
-      const session = stripeEvent.data.object;
-      const contestantId = session.metadata.contestantId;
-      const quantity = parseInt(session.metadata.quantity, 10) || 1;
-
-      const votes = await getVotes(event);
-      votes[contestantId] = (votes[contestantId] || 0) + quantity;
-      await saveVotes(event, votes);
-    }
-
-    return { statusCode: 200, body: JSON.stringify({ received: true }) };
   }
 
   return { statusCode: 405, body: "Method Not Allowed" };
