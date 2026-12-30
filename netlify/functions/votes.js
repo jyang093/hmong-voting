@@ -105,6 +105,10 @@ if (event.headers["stripe-signature"]) {
 
   if (webhookEvent.type === "checkout.session.completed") {
     const session = webhookEvent.data.object;
+    const logs = await getLogs(event);
+  if (logs.some(l => l.sessionId === session.id)) {
+    return { statusCode: 200, body: JSON.stringify({ received: true }) };
+  }
     const contestantId = session.metadata?.contestantId;
     const quantity = parseInt(session.metadata?.quantity || "1");
     if (contestantId && quantity > 0) {
