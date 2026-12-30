@@ -89,6 +89,50 @@ exports.handler = async (event) => {
   }
 
   // Admin POST actions
+  // Stripe webhook
+if (event.headers["stripe-signature"]) {
+  const sig = event.headers["stripe-signature"];
+  let webhookEvent;
+  try {
+    webhookEvent = stripe.webhooks.constructEvent(
+      event.body,
+      sig,
+      process.env.STRIPE_WEBHOOK_SECRET
+    );
+  } catch (err) {
+    return { statusCode: 400, body: `Webhook Error: ${err.message}` };
+  }
+
+  if (webhookEvent.type === "checkout.session.completed") {
+    const session = webhookEvent.data.object;
+    const contestantId = session.metadata?.contestantId;
+    const quantity = parseInt(session.metadata?.quantity || "1");
+    if (contestantId && quantity > 0) {
+      const votes = await getVotes(event);
+      votes[contestantId] = (votes[contestantId] || 0) + quantity;
+      await saveVotes(event, votes);
+      await addLog(event, {
+        type: "payment",
+        contestantId,
+        quantity,
+        amount: (session.amount_total / 100).toFixed(2),
+        sessionId: session.id
+      });
+    }
+  }
+
+  if (webhookEvent.type === "charge.dispute.created") {
+    const dispute = webhookEvent.data.object;
+    await addLog(event, {
+      type: "dispute",
+      disputeId: dispute.id,
+      amount: (dispute.amount / 100).toFixed(2),
+      status: dispute.status
+    });
+  }
+
+  return { statusCode: 200, body: JSON.stringify({ received: true }) };
+}
   if (event.httpMethod === "POST" && isAdmin(event)) {
     const body = JSON.parse(event.body || "{}");
     const { action } = body;
